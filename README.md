@@ -8,7 +8,7 @@ Upload a travel quote and ghosts appear on the exact wording that hides a cost. 
 
 [![Watch the 2-minute demo](https://img.youtube.com/vi/232x0RMw76U/maxresdefault.jpg)](https://youtu.be/232x0RMw76U)
 
-▶️ **[Watch the 2-minute demo on YouTube](https://youtu.be/232x0RMw76U)**. Built entirely with Kiro (CLI and IDE): 8 specs, steering, 2 custom agents, hooks, an MCP server packaged as a Kiro power, property-based tests, and over 25 logged Kiro sessions.
+▶️ **[Watch the 2-minute demo on YouTube](https://youtu.be/232x0RMw76U)**. Built entirely with Kiro (CLI and IDE): 9 specs, steering, 2 custom agents, hooks, an MCP server packaged as a Kiro power, property-based tests, and over 25 logged Kiro sessions.
 
 ![Ghost Fare: ghosts on a real quote](docs/img/hero.png)
 
@@ -57,7 +57,7 @@ Three anonymised real quotes (A: 6N, B: 6N-1, C: 8N, Japan, 2 adults, quoted in 
 - **Kiro IDE:** the IDE agent wrote the [`engine-tests-on-save`](.kiro/hooks/engine-tests-on-save.json) hook, which runs the engine tests whenever an engine file is saved.
 - **Session logs:** [`docs/kiro-sessions/`](docs/kiro-sessions) has one log per working session, including the dead ends and the fixes.
 - **A golden test caught a real bug.** Quote Séance must report Day 4 "Shinkansen pickup (Hotel → Station)" as removed in 6N-1. The golden test failed because the diff matched it to "Station → Hotel" (about 85% text similarity) and reported nothing removed. The fix made direction part of the match and added a property test. See [`03-diff-and-contradictions.log`](docs/kiro-sessions/03-diff-and-contradictions.log) and [`04-diff-fixes.log`](docs/kiro-sessions/04-diff-fixes.log).
-- **Original prototype:** Codex wrote the first interface and requirements (kept in `legacy/`). Kiro CLI implemented the offer editor, occupancy changes and the first regression suite.
+- **Legacy prototype:** an early throwaway prototype (not part of the shipped app) is kept in `legacy/` for transparency. Everything in `apps/`, `packages/`, `api/` and `power/` was written by Kiro.
 
 ## Accuracy on real quotes
 
