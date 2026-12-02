@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run engine tests on save",
+      "trigger": "PostFileSave",
+      "description": "Runs the engine tests when a file in packages/engine/src is saved and reports failures.",
+      "matcher": "packages/engine/src/",
+      "action": {
+        "type": "agent",
+        "prompt": "A file in packages/engine/src was just saved. Run the engine tests from the workspace root with `npx vitest run packages/engine`. If all tests pass, reply with one short line saying so. If any fail, report each failing test's name, file, and error message, and the likely cause in the saved file. Do not modify any files unless asked."
+      }
+    }
+  ]
+}
