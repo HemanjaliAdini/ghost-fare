@@ -26,7 +26,7 @@ I'll start by reading the specs and the repo layout.
 [tool] Reading image /Users/hemanjaliadini/Documents/Ghost-Fare-Research/pdf-slices/Japan-8N_4.png, /Users/hemanjaliadini/Documents/Ghost-Fare-Research/pdf-slices/Japan-8N_5.png
 [tool] status: Completed
 [tool] Reading image /Users/hemanjaliadini/Documents/Ghost-Fare-Research/pdf-slices/Japan-8N_3.png
-[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; grep -ic "dimaak" fixtures/quote-c.json; grep -n -i "osaka city\|hiroshima" fixtures/quote-c.json | head
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; grep -ic "<agency>" fixtures/quote-c.json; grep -n -i "osaka city\|hiroshima" fixtures/quote-c.json | head
 [tool] status: Completed
 [tool] status: Completed
 [tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; python3 - <<'EOF' import json d=json.load(open('fixtures/quote-c.json')) print(set(i['type'] for i in d['itinerary'])) for i in d['itinerary']: if i['t...
@@ -47,7 +47,7 @@ Add the exports and tests, then rebuild quote-c with the updated prompt.
 `base()` drops `itinerary` and `dayTitles`, so I'll pass them through in the test helper.
 [tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; python3 - <<'EOF' p='packages/engine/test/rules.test.ts' s=open(p).read() s=s.replace(" ...overrides.terms,\n },\n };\n}"," ...overrides.terms,\n ...
 [tool] status: Completed
-[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; grep -ic "dimaak" fixtures/quote-c.json; python3 - <<'EOF' import json d=json.load(open('fixtures/quote-c.json')) print(d['header']) for g in d['candid...
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; grep -ic "<agency>" fixtures/quote-c.json; python3 - <<'EOF' import json d=json.load(open('fixtures/quote-c.json')) print(d['header']) for g in d['candid...
 [tool] status: Completed
 [tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; sed -i "s| { prefix: 'Japan-6N-1', out: join(ROOT, 'apps/web/public/samples/quote-b'), count: 7 },|&\n { prefix: 'Japan-8N', out: join(ROOT, 'apps/web/...
 [tool] status: Completed
