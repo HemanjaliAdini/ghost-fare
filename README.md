@@ -4,7 +4,11 @@
 
 Upload a travel quote and ghosts appear on the exact wording that hides a cost. Answer them with the agency's replies and the true total appears.
 
-**Live:** https://ghost-fare.vercel.app
+**Live (no login):** https://ghost-fare.vercel.app · **Devpost:** https://devpost.com/software/ghost-fare · **Build story:** [dev.to](https://dev.to/hemanjali_adini_048197758/my-travel-quote-said-no-hidden-costs-i-built-ghost-fare-with-kiro-to-find-them-3lkn)
+
+[![Watch the 2-minute demo](https://img.youtube.com/vi/ZHm3dNrkzHM/maxresdefault.jpg)](https://youtu.be/ZHm3dNrkzHM)
+
+▶️ **[Watch the 2-minute demo on YouTube](https://youtu.be/ZHm3dNrkzHM)**. Built entirely with Kiro (CLI and IDE): 8 specs, steering, 2 custom agents, hooks, an MCP server packaged as a Kiro power, property-based tests, and over 25 logged Kiro sessions.
 
 ![Ghost Fare: ghosts on a real quote](docs/img/hero.png)
 
@@ -31,6 +35,8 @@ Three anonymised real quotes (A: 6N, B: 6N-1, C: 8N, Japan, 2 adults, quoted in 
 - **Hooks:** [`.kiro/hooks/`](.kiro/hooks) blocks writes that contain API-key patterns, runs the tests when engine code is saved, and regenerates README context on request. What they did is recorded in [`docs/kiro-sessions/hooks.log`](docs/kiro-sessions/hooks.log).
 - **Agents:** [`quote-auditor`](.kiro/agents/quote-auditor.json) audits a quote with the Ghost Audit tools and can only write to `audits/` (see [`audits/quote-a-audit.md`](audits/quote-a-audit.md)). [`ghost-fare`](.kiro/agents/ghost-fare.json) is the development agent.
 - **Power:** [`power/ghost-audit`](power/ghost-audit) is a stdio MCP server (`extract_quote`, `assess_quote`, `diff_quotes`, `draft_agency_message`), steering and a skill, so any developer can audit quotes inside Kiro. Source is in `packages/mcp`.
+- **Experiments:** two alternative designs were built with Kiro and reviewed, then left out of the app for clarity: a full haunting pass (rising ghosts, lantern reveal, Web Audio sound, display fonts, gentle mode; runs 26–28) on the [`haunting-experiments`](https://github.com/HemanjaliAdini/ghost-fare/tree/haunting-experiments) branch, and a lamplit backdrop with numbered labels (run 29) on [`backdrop-experiment`](https://github.com/HemanjaliAdini/ghost-fare/tree/backdrop-experiment).
+- **Kiro IDE:** the IDE agent wrote the [`engine-tests-on-save`](.kiro/hooks/engine-tests-on-save.json) hook, which runs the engine tests whenever an engine file is saved.
 - **Session logs:** [`docs/kiro-sessions/`](docs/kiro-sessions) has one log per working session, including the dead ends and the fixes.
 - **A golden test caught a real bug.** Quote Séance must report Day 4 "Shinkansen pickup (Hotel → Station)" as removed in 6N-1. The golden test failed because the diff matched it to "Station → Hotel" (about 85% text similarity) and reported nothing removed. The fix made direction part of the match and added a property test. See [`03-diff-and-contradictions.log`](docs/kiro-sessions/03-diff-and-contradictions.log) and [`04-diff-fixes.log`](docs/kiro-sessions/04-diff-fixes.log).
 - **Original prototype:** Codex wrote the first interface and requirements (kept in `legacy/`). Kiro CLI implemented the offer editor, occupancy changes and the first regression suite.
