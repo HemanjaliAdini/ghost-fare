@@ -1,0 +1,13 @@
+# Kiro session 10c: quote-auditor re-run after ghost merging (2026-12-02)
+# Command: kiro-cli chat --no-interactive --trust-workspace --agent quote-auditor 'Audit fixtures/quote-a.json'
+
+[tool] Running: @ghost-audit/assess_quote
+[tool] Running: @ghost-audit/draft_agency_message
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating quote-a-audit.md
+[tool] status: Completed
+audits/quote-a-audit.md
+
+16 ghosts found, 14 of them open and price-affecting.
+The total is PENDING. Land, GST, TCS, visa, airfare and train tickets are all unknown.
