@@ -45,6 +45,9 @@ export {
   ruleNoHiddenCosts,
   ruleVisa,
   ruleTaxTreatment,
+  ruleCityMismatch,
+  cityFromTitle,
+  pickupPlace,
 } from './rules.js';
 export type { ExtractionResultShape } from './rules.js';
 

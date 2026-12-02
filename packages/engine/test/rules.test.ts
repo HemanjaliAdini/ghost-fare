@@ -10,6 +10,8 @@ import {
   ruleNoHiddenCosts,
   ruleVisa,
   ruleTaxTreatment,
+  ruleCityMismatch,
+  cityFromTitle,
   applyRules,
 } from '../src/rules.js';
 import { resetGhostCounter } from '../src/ghost.js';
@@ -32,6 +34,8 @@ function base(overrides: Partial<ExtractionResultShape> = {}): ExtractionResultS
       surcharges: [],
       ...overrides.terms,
     },
+    ...(overrides.itinerary ? { itinerary: overrides.itinerary } : {}),
+    ...(overrides.dayTitles ? { dayTitles: overrides.dayTitles } : {}),
   };
 }
 
@@ -225,5 +229,45 @@ describe('applyRules (combined)', () => {
     expect(categories).toContain('excluded');      // R-FLIGHTS
     expect(categories).toContain('contradiction'); // R-NOSHOW
     expect(categories).toContain('tax-treatment'); // R-VISA
+  });
+});
+
+// ── R-CITY-MISMATCH ───────────────────────────────────────────────────────────
+
+describe('ruleCityMismatch', () => {
+  const day8 = (title: string, text: string): ExtractionResultShape =>
+    base({
+      dayTitles: [{ day: 8, title }],
+      itinerary: [{ day: 8, type: 'activity', text }],
+    });
+
+  it('fires for "Osaka City Tour" with pick up and drop at Hiroshima station', () => {
+    const out = ruleCityMismatch(
+      day8('Osaka City Tour', 'Hiroshima day tour - Pick up and drop at Hiroshima station Hiroshima Peace Memorial Park'),
+    );
+    expect(out).toHaveLength(1);
+    expect(out[0]?.category).toBe('missing-leg');
+    expect(out[0]?.sourceText).toBe('Pick up and drop at Hiroshima station');
+    expect(out[0]?.question).toMatch(/Osaka and Hiroshima/);
+  });
+
+  it('does not fire when the cities match, in any letter case', () => {
+    expect(ruleCityMismatch(day8('Osaka City Tour', 'Pick up and drop at osaka station'))).toHaveLength(0);
+  });
+
+  it('does not fire without a day title or without a pickup phrase', () => {
+    expect(ruleCityMismatch(base({ itinerary: [{ day: 8, type: 'activity', text: 'Pick up and drop at Hiroshima station' }] }))).toHaveLength(0);
+    expect(ruleCityMismatch(day8('Osaka City Tour', 'Dotonbori walk'))).toHaveLength(0);
+  });
+
+  it('ignores titles that do not name a city tour', () => {
+    expect(cityFromTitle('Departure from Osaka')).toBeNull();
+    expect(cityFromTitle('Osaka City Tour')).toBe('Osaka');
+    expect(cityFromTitle('Kyoto- Nara Day Trip')).toBe('Kyoto- Nara');
+  });
+
+  it('is included in applyRules', () => {
+    const out = applyRules(day8('Osaka City Tour', 'Pick up and drop at Hiroshima station'));
+    expect(out.some((g) => g.category === 'missing-leg')).toBe(true);
   });
 });

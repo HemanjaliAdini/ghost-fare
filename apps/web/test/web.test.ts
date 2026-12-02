@@ -92,7 +92,7 @@ describe('placement on sample pages', () => {
 
 describe('sample words.json redaction', () => {
   type RedactedPage = PageWords & { redacted: { x0: number; y0: number; x1: number; y1: number }[] };
-  const files = ['quote-a', 'quote-b'];
+  const files = ['quote-a', 'quote-b', 'quote-c'];
   const load2 = (q: string): RedactedPage[] => words(q) as RedactedPage[];
 
   for (const q of files) {
@@ -145,7 +145,7 @@ describe('ghost pinning', () => {
   });
 
   it('Quote A: every ghost is either placed on a page or pinned, never both', () => {
-    for (const q of ['quote-a', 'quote-b']) {
+    for (const q of ['quote-a', 'quote-b', 'quote-c']) {
       const s = newSession(load(q));
       const w = words(q);
       const placements = new Map(s.ghosts.map((g) => [g.id, findPlacement(g.sourceText, w, g.pageHint)] as const));

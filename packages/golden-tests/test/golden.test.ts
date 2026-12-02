@@ -17,6 +17,7 @@ import { applyRules } from '../../engine/src/rules.js';
 import { diffQuotes, parseHeadlinePaise } from '../../engine/src/diff.js';
 import type { ExtractionResultShape } from '../../engine/src/rules.js';
 import type { CandidateGhost } from '../../extract/src/types.js';
+import { GOLDEN, QUOTES, checkGolden, ghostsFor, loadFixture as loadQuote } from '../src/golden.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '../../..');
@@ -80,6 +81,7 @@ describe('Golden fixtures', () => {
   it('fixture files exist', () => {
     expect(existsSync(join(ROOT, 'fixtures/quote-a.json'))).toBe(true);
     expect(existsSync(join(ROOT, 'fixtures/quote-b.json'))).toBe(true);
+    expect(existsSync(join(ROOT, 'fixtures/quote-c.json'))).toBe(true);
   });
 });
 
@@ -280,5 +282,38 @@ describe('Quote Séance diff: 6N vs 6N-1', () => {
     } else {
       console.warn('DIFF MISS: Could not compute price difference (headlines not parseable)');
     }
+  });
+});
+
+// ── All golden ghosts, all three quotes (same checks as scripts/golden-report.ts) ──
+
+describe('golden ghosts G1–G11 on quote A, B and C', () => {
+  for (const q of QUOTES) {
+    const ghosts = ghostsFor(q.name);
+    for (const g of GOLDEN) {
+      if (!g.expectedIn.includes(q.name)) continue;
+      it(`${g.id} found in quote ${q.title}`, () => {
+        expect(checkGolden(q.name, g, ghosts).found, `${g.id}: ${g.description}`).toBe(true);
+      });
+    }
+  }
+});
+
+describe('G3: city mismatch on quote C (8N)', () => {
+  const quoteC = loadQuote('quote-c');
+
+  it('the extraction read the Day 8 heading', () => {
+    const titles = (quoteC as unknown as { dayTitles?: Array<{ day: number; title: string }> }).dayTitles ?? [];
+    expect(titles.find((t) => t.day === 8)?.title).toMatch(/osaka city tour/i);
+  });
+
+  it('the deterministic rule alone finds it, without the model ghosts', () => {
+    const rule = applyRules(quoteC as unknown as ExtractionResultShape).filter((g) => g.category === 'missing-leg' && /hiroshima station/i.test(g.sourceText));
+    expect(rule).toHaveLength(1);
+    expect(rule[0]?.question).toMatch(/Osaka and Hiroshima/);
+  });
+
+  it('G3 is only expected in quote C', () => {
+    expect(GOLDEN.find((g) => g.id === 'G3')?.expectedIn).toEqual(['quote-c']);
   });
 });

@@ -62,6 +62,19 @@ export const EXTRACTION_SCHEMA = {
         },
       },
     },
+    dayTitles: {
+      type: 'array',
+      description: 'The heading of each itinerary day, e.g. "Osaka City Tour" for "Day 8 - Osaka City Tour".',
+      items: {
+        type: 'object',
+        required: ['day', 'title', 'sliceIndex'],
+        properties: {
+          day: { type: 'integer', minimum: 1 },
+          title: { type: 'string', description: 'Heading text exactly as written, without the "Day N -" prefix' },
+          sliceIndex: { type: 'integer', minimum: 0 },
+        },
+      },
+    },
     terms: {
       type: 'object',
       required: ['exclusions', 'cancellation', 'surcharges', 'standardCheckInTime', 'standardCheckOutTime'],
@@ -123,6 +136,7 @@ RULES:
 - header.headline: the per-person PACKAGE price in Indian rupees (₹, Rs or INR) shown in the quote header or price card, e.g. "₹1,30,329 / person" (land cost, inclusive of taxes). Copy it as written. If this image tile does not show that INR price, return an empty string. Never use an amount in yen (¥, JPY), dollars ($, USD), euros (€) or any surcharge, overtime, fee or per-hour rate as the headline.
 - Foreign-currency amounts elsewhere (e.g. "¥15,000 per hour overtime") are kept exactly as written with their currency symbol. Never convert them to rupees and never add them to rupee amounts.
 - day: use the day number from the itinerary header (e.g. "Day 3" → 3).
+- dayTitles: for every day heading such as "Day 8 - Osaka City Tour", return day 8 and the title "Osaka City Tour" exactly as written. Return an empty array if no day heading is on this tile.
 - type: classify each itinerary item as hotel, activity, transfer, meal, or other.
 - candidateGhosts: flag every item that matches one of the patterns below.
 - marketingClaims: extract any marketing claim lines verbatim (e.g. "Transparent Pricing: No hidden costs", "No hidden costs guaranteed"). Return an empty array if none found.

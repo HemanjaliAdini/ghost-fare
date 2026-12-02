@@ -3,11 +3,12 @@
  *
  * Reads page-slice PNGs from /Users/hemanjaliadini/Documents/Ghost-Fare-Research/pdf-slices/,
  * calls the Gemini API for structured extraction, anonymises the result,
- * and writes fixtures/quote-a.json (Japan 6N) and fixtures/quote-b.json (Japan 6N-1).
+ * and writes fixtures/quote-a.json (Japan 6N), quote-b.json (Japan 6N-1) and quote-c.json (Japan 8N).
  *
  * Requires GEMINI_API_KEY in .env.local (never prints it).
  *
- * Usage: npx tsx scripts/build-fixtures.ts
+ * Usage: npx tsx scripts/build-fixtures.ts [quote-a] [quote-b] [quote-c]
+ *   With no arguments every fixture is rebuilt. Name fixtures to rebuild only those.
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -187,6 +188,7 @@ async function buildFixture(
         ...validated,
         pricedLines: validated.pricedLines.map((l) => ({ ...l, sliceIndex: i })),
         itinerary: validated.itinerary.map((itm) => ({ ...itm, sliceIndex: i })),
+        dayTitles: validated.dayTitles?.map((t) => ({ ...t, sliceIndex: i })) ?? [],
         candidateGhosts: validated.candidateGhosts.map((g) => ({ ...g, sliceIndex: i })),
       });
     } catch (err) {
@@ -261,8 +263,18 @@ async function main() {
   console.log('Slices dir:', SLICES_DIR);
   console.log('Fixtures dir:', FIXTURES_DIR);
 
-  await buildFixture('Japan-6N', 7, join(FIXTURES_DIR, 'quote-a.json'), apiKey);
-  await buildFixture('Japan-6N-1', 7, join(FIXTURES_DIR, 'quote-b.json'), apiKey);
+  const JOBS = [
+    { name: 'quote-a', prefix: 'Japan-6N', count: 7 },
+    { name: 'quote-b', prefix: 'Japan-6N-1', count: 7 },
+    { name: 'quote-c', prefix: 'Japan-8N', count: 8 },
+  ];
+  const wanted = process.argv.slice(2);
+  const unknown = wanted.filter((w) => !JOBS.some((j) => j.name === w));
+  if (unknown.length) throw new Error(`Unknown fixture name(s): ${unknown.join(', ')}`);
+  for (const job of JOBS) {
+    if (wanted.length && !wanted.includes(job.name)) continue;
+    await buildFixture(job.prefix, job.count, join(FIXTURES_DIR, `${job.name}.json`), apiKey);
+  }
 
   console.log('\nDone. Fixtures written to fixtures/.');
 }

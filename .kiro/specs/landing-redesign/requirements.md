@@ -1,0 +1,30 @@
+# Landing redesign: requirements
+
+## Why
+The current landing page is a single narrow column of boxed content: busy, parchment-heavy and scroll-long. The owner's reference designs (Hobbes product demo page, Parable floristry, "The Three Graces" museum page, Mara Voss portfolio, Acquire particle hero) share a cinematic, restrained style: near-black canvas, one atmospheric visual, very large thin headings with generous space, small letter-spaced uppercase labels, slim pill buttons, a story told line by line on scroll, and numbered steps beside a product preview. The landing page should adopt that style while staying unmistakably "ghostly". The app views (scan, ledger, séance) keep their structure and are only toned down to match.
+
+## R1. Visual language
+1.1 Canvas near-black (#0a0a0b to #101114), bone-white text (#ece8df), muted grey secondary text (#8a8d93). Ectoplasm teal (#5ef0d6) only for ghost accents; candle amber only for money. No parchment on the landing page.
+1.2 Type: Fraunces (light weight 300–400, large sizes, tight leading) for display headings; a clean grotesk sans (e.g. Inter via @fontsource) for nav, labels and body; IBM Plex Mono for numbers. Small labels are uppercase with wide letter-spacing (0.18–0.3em) at 11–12px.
+1.3 Buttons: slim pills. Primary = bone-white fill with dark text; secondary = dark glass with a hairline border. Arrow glyph (→) on primary actions.
+1.4 Lots of whitespace; content max width about 1100px; sections separated by space, not boxes. Hairline dividers (1px, 8% white) instead of cards.
+
+## R2. Structure (top to bottom)
+2.1 **Nav:** "GHOST FARE" wordmark (small caps, letter-spaced, a tiny ghost mark) on the left; links "HOW IT WORKS · SÉANCE · BUILT WITH KIRO · GITHUB" (anchors, plus GitHub to https://github.com/HemanjaliAdini/ghost-fare); a pill "Try a real quote" on the right. Collapses to wordmark + pill on mobile.
+2.2 **Hero (full viewport height):** a canvas of a ghost figure made of glowing particles (thousands of small dots sampled from the ghost silhouette), drifting gently over low dark fog, with sparse "stars". Particles scatter slightly away from the cursor and settle back. Above it: a small pill eyebrow "Kiroween 2026 · built with Kiro"; centred heading in Fraunces light, about 64–88px desktop: "What will your trip *really* cost?" (italic "really" with a faint ectoplasm glow); one-line subtitle "Upload a travel quote. Every cost the agency didn't price rises as a ghost."; two pills: "See it on a real quote →" (opens Quote A) and "Upload yours" (scrolls to the upload section).
+2.3 **Scroll story (Hobbes style):** 4–5 large lines in the sans at about 32–40px, each fading from blurred and dim to sharp and bright as it reaches the centre of the viewport: "The quote said: No hidden costs." / "It had a car to the bullet train. No ticket." / "A price for two. None for one." / "The cheaper version quietly dropped the car." / "Ghost Fare finds what the quote left out."
+2.4 **How it works (id how):** a section label, then the heading "How Ghost Fare reads a quote". Left: a numbered list 01 Ghost Scan / 02 Quote Séance / 03 Ask & Banish, each with one muted sentence; the active item is bright, the others dim, separated by hairlines. Right: a framed preview (rounded, subtle border, shadow) that switches with the active item: 01 = the redacted Quote A strip with its live ghost marker; 02 = the séance headline "Quote B is ₹6,325 per person cheaper" with one VANISHED line (taken from the real diff, not hardcoded); 03 = a mini ledger with the PENDING stamp turning into TRUE TOTAL. Items are buttons (keyboard and click); on scroll the active item follows the viewport on desktop. Each item has a link to open that view.
+2.5 **Samples strip:** three understated tiles, "Quote A · 6 nights", "Quote B · 6 nights, cheaper", "Quote C · 8 nights" (only if Quote C exists), plus "Hold a séance: A vs B". Each opens its view.
+2.6 **Bring your own quote (id upload):** two columns like a contact block. Left: an uppercase heading "BRING YOUR OWN QUOTE", one short paragraph (the vision model only copies text; all sums are done by the pricing engine; nothing is stored), a hairline and a privacy note. Right: a dark card with a drag-and-drop zone (dashed hairline, ghost icon, "Drop a PDF or image here, or browse"), using the existing upload flow and status messages. No native grey "Choose file" button visible (a visually hidden input with a styled label).
+2.7 **Built with Kiro (id kiro):** a short row of 4 facts with big mono numbers: tests passing (read from a generated constant at build time if available, else omit), "3 specs", "3 hooks", "1 MCP power", each linking to the repo path.
+2.8 **Footer:** 4 columns of small uppercase labels and links (PRODUCT: Ghost Scan, Séance, Ask & Banish; PROOF: accuracy table, tests, Kiro session logs; BUILT WITH: Kiro, MCP, TypeScript; LINKS: GitHub, Devpost) and a bottom line "© 2026 Ghost Fare · MIT".
+
+## R3. App views alignment
+3.1 The scan, ledger and séance views adopt the same nav wordmark, sans labels and pill buttons. Parchment stays only for the ledger and the ghost panel, slightly desaturated so it sits better on the near-black canvas.
+
+## R4. Quality
+4.1 Particles: canvas 2D, no libraries; cap particle count by device (about 2500 desktop, 900 mobile); pause when the tab is hidden or the hero is off-screen; devicePixelRatio aware; under 3 ms per frame on a laptop.
+4.2 prefers-reduced-motion: static particle ghost (one frame), no scroll-blur story (all lines fully visible), no cursor effects.
+4.3 Accessibility: semantic landmarks, headings in order, visible keyboard focus, the story lines are real text, contrast AA, decorative layers pointer-events none and aria-hidden.
+4.4 Responsive down to 360px with no horizontal overflow; the how-it-works preview stacks under the list on mobile.
+4.5 No new runtime dependencies other than the Inter @fontsource package. Existing tests stay green; add tests for any new pure logic (for example the story-line opacity function and the particle sampling helper).

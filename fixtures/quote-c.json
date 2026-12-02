@@ -1,0 +1,490 @@
+{
+  "header": {
+    "travellers": "2 Adults",
+    "roomType": "Standard Twin Room, Non Smoking,2 Twin Beds",
+    "duration": "8 Nights 9 Days",
+    "inclusions": [
+      "Hotels",
+      "Sightseeings",
+      "Transfers",
+      "Visa"
+    ],
+    "headline": "₹2,13,728 / person"
+  },
+  "pricedLines": [
+    {
+      "label": "Per Adult Cost ( INR ) : Total No. of adults (2)",
+      "amountAsWritten": "2,13,728",
+      "sliceIndex": 2
+    },
+    {
+      "label": "GST (5%)",
+      "amountAsWritten": "₹19,975",
+      "sliceIndex": 4
+    },
+    {
+      "label": "TCS (2%)",
+      "amountAsWritten": "₹7,990",
+      "sliceIndex": 4
+    },
+    {
+      "label": "Total Land Cost (INR)",
+      "amountAsWritten": "₹4,27,455",
+      "sliceIndex": 4
+    },
+    {
+      "label": "Visa Cost",
+      "amountAsWritten": "5,000",
+      "sliceIndex": 4
+    },
+    {
+      "label": "Per Adult Cost",
+      "amountAsWritten": "2,500",
+      "sliceIndex": 4
+    },
+    {
+      "label": "Total Addon Cost (INR)",
+      "amountAsWritten": "₹5,000",
+      "sliceIndex": 4
+    },
+    {
+      "label": "Total Cost (INR)",
+      "amountAsWritten": "₹4,32,455",
+      "sliceIndex": 4
+    }
+  ],
+  "itinerary": [
+    {
+      "day": 1,
+      "type": "transfer",
+      "text": "Tokyo Airport pick-up (Airport → Hotel) | Private(Alphard/Noah x 1)",
+      "sliceIndex": 0
+    },
+    {
+      "day": 1,
+      "type": "hotel",
+      "text": "Hotel Rose Garden Shinjuku or Similar",
+      "sliceIndex": 0
+    },
+    {
+      "day": 1,
+      "type": "other",
+      "text": "Leisure time (Post transfer) - After arrival and hotel check-in, enjoy free time to relax or explore the surrounding area at your own pace.",
+      "sliceIndex": 0
+    },
+    {
+      "day": 2,
+      "type": "meal",
+      "text": "Breakfast at Hotel",
+      "sliceIndex": 0
+    },
+    {
+      "day": 2,
+      "type": "activity",
+      "text": "Tokyo City Tour - Meiji Jingu Shrine Imperial palace & Nijubashi Bridge Odaiba Aakusa Sensō-ji temple & Nakamise dori street Tokyo skytree Tembo deck - Tickets included (Buffet style meal at All Day Dining Grande Aile restaurant- Included)",
+      "sliceIndex": 0
+    },
+    {
+      "day": 3,
+      "type": "meal",
+      "text": "Breakfast at Hotel",
+      "sliceIndex": 0
+    },
+    {
+      "day": 3,
+      "type": "transfer",
+      "text": "Public Transport | SIC",
+      "sliceIndex": 0
+    },
+    {
+      "day": 3,
+      "type": "activity",
+      "text": "Tokyo DisneySea",
+      "sliceIndex": 0
+    },
+    {
+      "day": 4,
+      "type": "meal",
+      "text": "Breakfast at Hotel",
+      "sliceIndex": 0
+    },
+    {
+      "day": 4,
+      "type": "hotel",
+      "text": "Hotel Rose Garden Shinjuku or Similar",
+      "sliceIndex": 0
+    },
+    {
+      "day": 4,
+      "type": "transfer",
+      "text": "Fuji - One day cab | Private(Alphard/Noah x 1)",
+      "sliceIndex": 0
+    },
+    {
+      "day": 4,
+      "type": "activity",
+      "text": "Mt Fuji Day Tour - Hakone pirate ship cruise",
+      "sliceIndex": 0
+    },
+    {
+      "day": 4,
+      "type": "activity",
+      "text": "Hakone ropeway - One way",
+      "sliceIndex": 0
+    },
+    {
+      "day": 5,
+      "type": "meal",
+      "text": "Breakfast at Hotel",
+      "sliceIndex": 2
+    },
+    {
+      "day": 5,
+      "type": "activity",
+      "text": "Shirakawago day Tour - Gujo Hachiman Craftsman Town Old Townscape Takayama Shirakawa-go gassho-style Village",
+      "sliceIndex": 2
+    },
+    {
+      "day": 6,
+      "type": "meal",
+      "text": "Breakfast at Hotel",
+      "sliceIndex": 2
+    },
+    {
+      "day": 6,
+      "type": "hotel",
+      "text": "Check out - 12:00 PM",
+      "sliceIndex": 2
+    },
+    {
+      "day": 6,
+      "type": "transfer",
+      "text": "Shinkansen pickup (Hotel → Station) | Private(Alphard/Noah x 1)",
+      "sliceIndex": 2
+    },
+    {
+      "day": 6,
+      "type": "transfer",
+      "text": "Shinkansen pickup (Station → Hotel) | Private(Alphard/Noah x 1)",
+      "sliceIndex": 2
+    },
+    {
+      "day": 6,
+      "type": "hotel",
+      "text": "Check in - 3:00 PM",
+      "sliceIndex": 2
+    },
+    {
+      "day": 6,
+      "type": "activity",
+      "text": "Explore Dotonbori District",
+      "sliceIndex": 2
+    },
+    {
+      "day": 7,
+      "type": "meal",
+      "text": "Breakfast at Hotel",
+      "sliceIndex": 2
+    },
+    {
+      "day": 7,
+      "type": "activity",
+      "text": "Kyoto-Nara day tour - Kinkakuji Temple (Tickets included), Arashiyama Bamboo Forest, Fushimi Inari Taisha, Nara Deer Park",
+      "sliceIndex": 2
+    },
+    {
+      "day": 8,
+      "type": "meal",
+      "text": "Breakfast at Hotel",
+      "sliceIndex": 2
+    },
+    {
+      "day": 8,
+      "type": "activity",
+      "text": "Hiroshima day tour - Pick up and drop at Hiroshima station Hiroshima Peace Memorial Park Atomic Bomb Dome Hiroshima Peace Memorial Museum Miyajima Itsukushima Shrine - Ticket included & ferry tickets Miyajima Omotesandō Shopping Street",
+      "sliceIndex": 2
+    },
+    {
+      "day": 9,
+      "type": "meal",
+      "text": "Breakfast at Hotel",
+      "sliceIndex": 2
+    },
+    {
+      "day": 9,
+      "type": "hotel",
+      "text": "Check out - 12:00 PM",
+      "sliceIndex": 2
+    },
+    {
+      "day": 9,
+      "type": "transfer",
+      "text": "Osaka Airport pick-up (Hotel → Airport) | Private(Alphard/Noah x 1)",
+      "sliceIndex": 2
+    }
+  ],
+  "dayTitles": [
+    {
+      "day": 1,
+      "title": "Arrival in Tokyo",
+      "sliceIndex": 0
+    },
+    {
+      "day": 2,
+      "title": "Tokyo City Tour",
+      "sliceIndex": 0
+    },
+    {
+      "day": 3,
+      "title": "Explore Disney",
+      "sliceIndex": 0
+    },
+    {
+      "day": 4,
+      "title": "Mt Fuji Day Tour",
+      "sliceIndex": 0
+    },
+    {
+      "day": 5,
+      "title": "Shirakawago Day Trip",
+      "sliceIndex": 2
+    },
+    {
+      "day": 6,
+      "title": "Transfer to Osaka",
+      "sliceIndex": 2
+    },
+    {
+      "day": 7,
+      "title": "Kyoto- Nara Day Trip",
+      "sliceIndex": 2
+    },
+    {
+      "day": 8,
+      "title": "Osaka City Tour",
+      "sliceIndex": 2
+    },
+    {
+      "day": 9,
+      "title": "Departure from Osaka",
+      "sliceIndex": 2
+    }
+  ],
+  "terms": {
+    "exclusions": [
+      "Airfare unless mentioned in the inclusion.",
+      "All costs not mentioned in the inclusions are not included in the package.",
+      "Optional enhancements like room or flight upgrades",
+      "Additional sightseeing, activities and experiences outside of the itinerary",
+      "Travel Insurance, city taxes, meals, personal expenses, tips, and gratuities.",
+      "Any Visa required, unless mentioned as an inclusion",
+      "Any increase in Airfare",
+      "Any increase in Airport Taxes, Fuel Surcharge, Visa fee.",
+      "Any increase in rate of exchange leading to an increase in surface transportation and land arrangements which may come into effect prior to departure.",
+      "Any expenses of personal nature such as laundry expenses, wines, mineral water, food and drinks not in the regular menus unless mentioned as included."
+    ],
+    "cancellation": [
+      "Please note that some flight fares, especially promotional, special or low fares, may be NON-REFUNDABLE or PARTIALLY REFUNDABLE and may also carry amendment, cancellation and no-show charges.",
+      "In case of visa rejection or cancellation, A Chennai travel agency will assist the customer in checking and claiming any refund, refundable taxes or waiver permitted by the airline. However, the refund amount cannot be guaranteed and will be strictly subject to the airline's applicable fare rules and charges.",
+      "No refunds for unused services due to personal reasons.",
+      "Land Part – 25% Cancel Charges Before 20 Days of Travel",
+      "Land Part – within 20 days of Travel No Refund",
+      "Any Visa, TCS, Taxes, and Remittance charges paid will be Non-refundable",
+      "A Chennai travel agency Cancellation Charges – INR 2500 Per Pax."
+    ],
+    "surcharges": [
+      "Above tour prices are subject to change in the event of increase in hotel room rates levy by the hotel especially during peak season / holiday surcharge and major events/ fairs and convention.",
+      "Any usage beyond 10 hours will attract overtime charges, payable of 15,000 yen per hour",
+      "A surcharge per transfer per vehicle applies for pickup times between 22:00 hrs-07:29 hrs.",
+      "Reschedule Charges – INR 2,000 Per pax + Fare difference if any (For Flights and Land Part)"
+    ],
+    "standardCheckInTime": "3 PM",
+    "standardCheckOutTime": "10 AM"
+  },
+  "marketingClaims": [
+    "Transparent Pricing: No hidden costs. Just honest prices you can trust every time."
+  ],
+  "candidateGhosts": [
+    {
+      "category": "occupancy",
+      "sourceText": "2 Adults",
+      "sliceIndex": 0,
+      "reason": "Traveller count is greater than 1"
+    },
+    {
+      "category": "occupancy",
+      "sourceText": "Standard Twin Room, Non Smoking,2 Twin Beds",
+      "sliceIndex": 0,
+      "reason": "Room type specifies twin beds"
+    },
+    {
+      "category": "missing-leg",
+      "sourceText": "Tokyo Airport pick-up (Airport → Hotel)",
+      "sliceIndex": 0,
+      "reason": "Airport transfer without flight tickets in inclusions"
+    },
+    {
+      "category": "tax-treatment",
+      "sourceText": "land cost\n(inclusive of taxes)",
+      "sliceIndex": 0,
+      "reason": "Visible priced lines missing for itemised breakdown"
+    },
+    {
+      "category": "vague-substitute",
+      "sourceText": "Hotel Rose Garden Shinjuku or Similar",
+      "sliceIndex": 0,
+      "reason": "Hotel name includes 'or Similar'"
+    },
+    {
+      "category": "conditional-charge",
+      "sourceText": "applicable overtime charges",
+      "sliceIndex": 0,
+      "reason": "Conditional surcharge mentioned for cab usage"
+    },
+    {
+      "category": "occupancy",
+      "sourceText": "Total No. of adults (2)",
+      "sliceIndex": 2,
+      "reason": "Traveller count greater than 1"
+    },
+    {
+      "category": "occupancy",
+      "sourceText": "1 Queen Bed",
+      "sliceIndex": 2,
+      "reason": "Room type indicates double occupancy"
+    },
+    {
+      "category": "occupancy",
+      "sourceText": "DOUBLE BED Room",
+      "sliceIndex": 2,
+      "reason": "Room type indicates double occupancy"
+    },
+    {
+      "category": "vague-substitute",
+      "sourceText": "Hotel JAL City Nagoya Nishiki or Similar",
+      "sliceIndex": 2,
+      "reason": "Contains 'or Similar'"
+    },
+    {
+      "category": "vague-substitute",
+      "sourceText": "Comfort Hotel Osaka Shinsaibashi or Similar",
+      "sliceIndex": 2,
+      "reason": "Contains 'or Similar'"
+    },
+    {
+      "category": "missing-leg",
+      "sourceText": "Shinkansen pickup (Hotel → Station)",
+      "sliceIndex": 2,
+      "reason": "Transfer to station without explicit train ticket in priced lines or inclusions"
+    },
+    {
+      "category": "missing-leg",
+      "sourceText": "Shinkansen pickup (Station → Hotel)",
+      "sliceIndex": 2,
+      "reason": "Transfer from station without explicit train ticket in priced lines or inclusions"
+    },
+    {
+      "category": "tax-treatment",
+      "sourceText": "Visa Cost",
+      "sliceIndex": 4,
+      "reason": "Visa line with a total but no breakdown"
+    },
+    {
+      "category": "conditional-charge",
+      "sourceText": "Any usage beyond 10 hours will attract overtime charges, payable of 15,000 yen per hour",
+      "sliceIndex": 4,
+      "reason": "Surcharge triggered by time and usage"
+    },
+    {
+      "category": "excluded",
+      "sourceText": "Airfare unless mentioned in the inclusion.",
+      "sliceIndex": 4,
+      "reason": "Item explicitly stated as excluded"
+    },
+    {
+      "category": "refund-risk",
+      "sourceText": "Please note that some flight fares, especially promotional, special or low fares, may be NON-REFUNDABLE or PARTIALLY REFUNDABLE and may also carry amendment, cancellation and no-show charges.",
+      "sliceIndex": 4,
+      "reason": "Non-refundable / cancellation penalty clause"
+    },
+    {
+      "category": "price-volatility",
+      "sourceText": "The package Price is subject to change without prior notice,Above tour prices are subject to change in the event of increase in hotel room rates levy by the hotel especially during peak season / holiday surcharge and major events/ fairs and convention.",
+      "sliceIndex": 4,
+      "reason": "Subject to change without notice / seasonal surcharge clause"
+    },
+    {
+      "category": "excluded",
+      "sourceText": "Any increase in Airfare",
+      "sliceIndex": 6,
+      "reason": "Expressed as excluded item"
+    },
+    {
+      "category": "excluded",
+      "sourceText": "Any increase in Airport Taxes, Fuel Surcharge, Visa fee.",
+      "sliceIndex": 6,
+      "reason": "Expressed as excluded item"
+    },
+    {
+      "category": "price-volatility",
+      "sourceText": "The tour price is subject to increase without notice if this rate changes substantially prior to departure",
+      "sliceIndex": 6,
+      "reason": "Price volatility clause"
+    },
+    {
+      "category": "excluded",
+      "sourceText": "Any expenses of personal nature such as laundry expenses, wines, mineral water, food and drinks not in the regular menus unless mentioned as included.",
+      "sliceIndex": 6,
+      "reason": "Expressed as excluded item"
+    },
+    {
+      "category": "conditional-charge",
+      "sourceText": "A surcharge per transfer per vehicle applies for pickup times between 22:00 hrs-07:29 hrs.",
+      "sliceIndex": 6,
+      "reason": "Conditional charge triggered by time"
+    },
+    {
+      "category": "refund-risk",
+      "sourceText": "Land Part – 25% Cancel Charges Before 20 Days of Travel",
+      "sliceIndex": 6,
+      "reason": "Cancellation penalty percentage"
+    },
+    {
+      "category": "refund-risk",
+      "sourceText": "Land Part – within 20 days of Travel No Refund",
+      "sliceIndex": 6,
+      "reason": "Non-refundable clause"
+    },
+    {
+      "category": "refund-risk",
+      "sourceText": "Any Visa, TCS, Taxes, and Remittance charges paid will be Non-refundable",
+      "sliceIndex": 6,
+      "reason": "Non-refundable clause"
+    },
+    {
+      "category": "price-volatility",
+      "sourceText": "Because hotel prices are subject to availability and fluctuates depending on the seasons.",
+      "sliceIndex": 6,
+      "reason": "Price volatility clause"
+    },
+    {
+      "category": "contradiction",
+      "sourceText": "Transparent Pricing: No hidden costs. Just honest prices you can trust every time.",
+      "sliceIndex": 0,
+      "reason": "Marketing claim of no hidden costs appears alongside a non-empty list of exclusions and surcharges."
+    },
+    {
+      "category": "contradiction",
+      "sourceText": "Check out - 12:00 PM",
+      "sliceIndex": 6,
+      "reason": "Itinerary states check-out at 12:00 PM but terms state standard check-out is 10 AM"
+    },
+    {
+      "category": "missing-leg",
+      "sourceText": "Day 8: Hiroshima day tour - Pick up and drop at Hiroshima station Hiroshima Peace Memorial Park Atomic Bomb Dome Hiroshima Peace Memorial Museum Miyajima Itsukushima Shrine - Ticket included & ferry tickets Miyajima Omotesandō Shopping Street",
+      "sliceIndex": 8,
+      "reason": "Tour is for Hiroshima city but hotel is not explicitly stated in Hiroshima, and there is a transfer to Hiroshima station with no listed train ticket or flight priced or included."
+    }
+  ],
+  "merged": true
+}

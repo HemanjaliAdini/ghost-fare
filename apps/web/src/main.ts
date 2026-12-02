@@ -9,6 +9,8 @@ import { formatINR } from '@ghost-fare/engine';
 import type { ComponentKey } from '@ghost-fare/engine';
 import quoteA from '@fixtures/quote-a.json';
 import quoteB from '@fixtures/quote-b.json';
+import { whatsappUrl } from './lib/whatsapp.js';
+import quoteC from '@fixtures/quote-c.json';
 import {
   newSession,
   answerGhost,
@@ -73,6 +75,7 @@ const base = import.meta.env.BASE_URL;
 const SAMPLES = {
   a: { title: 'Quote A', dir: `${base}samples/quote-a`, data: quoteA as unknown as Extraction },
   b: { title: 'Quote B', dir: `${base}samples/quote-b`, data: quoteB as unknown as Extraction },
+  c: { title: 'Quote C', dir: `${base}samples/quote-c`, data: quoteC as unknown as Extraction },
 };
 
 // ── Landing ───────────────────────────────────────────────────────────────────
@@ -120,6 +123,7 @@ function renderLanding(message?: string): void {
         { class: 'cta-row' },
         h('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'scan', which: 'a' }) }, 'Try a real quote: Quote A'),
         h('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'scan', which: 'b' }) }, 'Try a real quote: Quote B'),
+        h('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'scan', which: 'c' }) }, 'Try a real quote: Quote C (8 nights)'),
         h('button', { class: 'btn seance-cta', type: 'button', onclick: () => go({ view: 'seance' }) }, 'Hold a séance: compare Quote A and Quote B'),
       ),
       h('p', { class: 'fine' }, 'Samples are anonymised and load saved results. They make no API calls.'),
@@ -201,7 +205,7 @@ async function paintStrip(host: HTMLElement): Promise<void> {
   }
 }
 
-async function openSample(which: 'a' | 'b', notice: string | null = null): Promise<void> {
+async function openSample(which: 'a' | 'b' | 'c', notice: string | null = null): Promise<void> {
   const s = SAMPLES[which];
   const pages: PageInfo[] = [];
   let words: PageWords[] = [];
@@ -211,7 +215,8 @@ async function openSample(which: 'a' | 'b', notice: string | null = null): Promi
   } catch {
     words = [];
   }
-  for (let i = 0; i < 7; i++) {
+  const pageCount = words.length > 0 ? words.length : 7;
+  for (let i = 0; i < pageCount; i++) {
     const w = words.find((p) => p.page === i);
     pages.push({ url: `${s.dir}/page-${i}.png`, width: w?.width ?? 825, height: w?.height ?? 2292 });
   }
@@ -893,6 +898,17 @@ function messageBox(msg: string, id: string): HTMLElement {
           },
         },
         'Copy message',
+      ),
+      h(
+        'a',
+        {
+          class: 'btn whatsapp',
+          href: whatsappUrl(msg),
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          'aria-label': 'Send on WhatsApp (opens in a new tab; you choose the contact)',
+        },
+        'Send on WhatsApp',
       ),
       copied,
     ),

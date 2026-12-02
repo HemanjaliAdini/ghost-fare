@@ -8,7 +8,7 @@
  * - Amount disagreement → raise a contradiction ghost
  */
 
-import type { ExtractionResult, RawSliceResult, CandidateGhost, PricedLine, ItineraryItem } from './types.js';
+import type { ExtractionResult, RawSliceResult, CandidateGhost, PricedLine, ItineraryItem, DayTitle } from './types.js';
 
 // ── Edit distance (Levenshtein) ──────────────────────────────────────────────
 
@@ -176,6 +176,12 @@ export function mergeSliceResults(results: RawSliceResult[]): ExtractionResult {
   const allItinerary = results.flatMap((r) => r.itinerary);
   const itinerary = mergeItinerary(allItinerary);
 
+  // Day headings: first heading seen for each day
+  const dayTitles: DayTitle[] = [];
+  for (const t of results.flatMap((r) => r.dayTitles ?? [])) {
+    if (!dayTitles.some((d) => d.day === t.day)) dayTitles.push(t);
+  }
+
   // Merge terms: concatenate unique strings
   const exclusions = [...new Set(results.flatMap((r) => r.terms.exclusions))];
   const cancellation = [...new Set(results.flatMap((r) => r.terms.cancellation))];
@@ -200,6 +206,7 @@ export function mergeSliceResults(results: RawSliceResult[]): ExtractionResult {
     header,
     pricedLines,
     itinerary,
+    dayTitles,
     terms: { exclusions, cancellation, surcharges, standardCheckInTime, standardCheckOutTime },
     marketingClaims,
     candidateGhosts,

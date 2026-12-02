@@ -52,6 +52,11 @@ export interface ExtractionResultShape {
     type: string;
     text: string;
   }>;
+  /** Day headings, e.g. { day: 8, title: "Osaka City Tour" }. Optional for older fixtures. */
+  dayTitles?: Array<{
+    day: number;
+    title: string;
+  }>;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -336,6 +341,59 @@ export function ruleCheckOutTime(result: ExtractionResultShape): Ghost[] {
   return ghosts;
 }
 
+// ── R-CITY-MISMATCH ───────────────────────────────────────────────────────────
+
+/** City named in a day heading such as "Osaka City Tour", "Osaka Day Trip" or "Osaka Tour". */
+export function cityFromTitle(title: string): string | null {
+  const m = /^\s*([\p{L}][\p{L}\s.'-]*?)\s+(?:city\s+)?(?:day\s*)?(?:tour|trip)\s*$/iu.exec(title.trim());
+  const city = m?.[1]?.trim();
+  return city ? city : null;
+}
+
+const PICKUP_AT = /pick[\s-]?up(?:\s*(?:and|&|\/)\s*drop(?:[\s-]?off)?)?\s+(?:at|from)\s+([\p{L}][\p{L}'-]*(?:\s+[\p{L}][\p{L}'-]*)?)\s+(station|airport)/iu;
+
+/** City and full phrase of a "pick up and drop at <City> station" wording, or null. */
+export function pickupPlace(text: string): { city: string; phrase: string } | null {
+  const m = PICKUP_AT.exec(text);
+  if (!m?.[1] || !m[0]) return null;
+  return { city: m[1], phrase: m[0] };
+}
+
+const norm = (s: string): string => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * R-CITY-MISMATCH – a day is titled for one city but its tour starts and ends at
+ * a station or airport in another ("Osaka City Tour" with "Pick up and drop at
+ * Hiroshima station"). The journey between the two cities is implied, not priced.
+ */
+export function ruleCityMismatch(result: ExtractionResultShape): Ghost[] {
+  const ghosts: Ghost[] = [];
+  const seen = new Set<string>();
+  for (const t of result.dayTitles ?? []) {
+    const titleCity = cityFromTitle(t.title);
+    if (!titleCity) continue;
+    for (const item of (result.itinerary ?? []).filter((i) => i.day === t.day)) {
+      const place = pickupPlace(item.text);
+      if (!place) continue;
+      const a = norm(titleCity);
+      const b = norm(place.city);
+      if (!a || !b || a === b || a.includes(b) || b.includes(a)) continue;
+      const key = `${t.day}|${b}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      ghosts.push(
+        ghost(
+          'missing-leg',
+          place.phrase,
+          `Day ${t.day} is titled "${t.title}", but the tour starts and ends at ${place.city} ${/airport/i.test(place.phrase) ? 'airport' : 'station'}. Getting from ${titleCity} to ${place.city} and back is implied but has no ticket or price in the quote.`,
+          `Day ${t.day} is titled "${t.title}" but says "${place.phrase}". Is the return train or transfer between ${titleCity} and ${place.city} included, and if not, what does it cost?`,
+        ),
+      );
+    }
+  }
+  return ghosts;
+}
+
 // ── Combined rule runner ──────────────────────────────────────────────────────
 
 /**
@@ -349,5 +407,6 @@ export function applyRules(result: ExtractionResultShape): Ghost[] {
     ...ruleVisa(result),
     ...ruleTaxTreatment(result),
     ...ruleCheckOutTime(result),
+    ...ruleCityMismatch(result),
   ];
 }

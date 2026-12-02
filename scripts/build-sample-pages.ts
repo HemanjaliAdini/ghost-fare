@@ -3,7 +3,7 @@
  *
  * Reads PDF-slice PNGs from the research folder, finds agency branding with
  * tesseract.js word boxes, covers it with neutral blocks labelled "Agency",
- * and writes anonymised PNGs to apps/web/public/samples/quote-a|quote-b.
+ * and writes anonymised PNGs to apps/web/public/samples/quote-a|quote-b|quote-c.
  *
  * Detected (all anchored on OCR word boxes, nothing agency-specific hard-coded):
  *  - "Curated by" staff card: photo, name, WhatsApp/Call buttons
@@ -32,6 +32,7 @@ interface Box extends BBox { label: string }
 const JOBS = [
   { prefix: 'Japan-6N', out: join(ROOT, 'apps/web/public/samples/quote-a'), count: 7 },
   { prefix: 'Japan-6N-1', out: join(ROOT, 'apps/web/public/samples/quote-b'), count: 7 },
+  { prefix: 'Japan-8N', out: join(ROOT, 'apps/web/public/samples/quote-c'), count: 8 },
 ];
 
 const PHONE = /(\+?\d[\d\s-]{8,}\d)/;

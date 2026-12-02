@@ -51,6 +51,14 @@ export interface ItineraryItem {
   sliceIndex: number;
 }
 
+/** The heading of a day in the itinerary, e.g. day 8 "Osaka City Tour". */
+export interface DayTitle {
+  day: number;
+  /** Exact heading text without the "Day N -" prefix */
+  title: string;
+  sliceIndex: number;
+}
+
 export interface Terms {
   exclusions: string[];
   cancellation: string[];
@@ -80,6 +88,8 @@ export interface ExtractionResult {
   header: HeaderFacts;
   pricedLines: PricedLine[];
   itinerary: ItineraryItem[];
+  /** Day headings, used by the engine to compare a tour's city with its pickup point. Optional for older fixtures. */
+  dayTitles?: DayTitle[];
   terms: Terms;
   /**
    * Marketing claims found in the quote (e.g. "Transparent Pricing: No hidden costs").

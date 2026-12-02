@@ -186,3 +186,15 @@ describe('mergeSliceResults – standardCheckOutTime', () => {
     expect(result.terms.standardCheckOutTime).toBeNull();
   });
 });
+
+describe('dayTitles', () => {
+  it('keeps the first heading seen for each day across slices', () => {
+    const a = makeSlice({ dayTitles: [{ day: 8, title: 'Osaka City Tour', sliceIndex: 0 }] });
+    const b = makeSlice({ dayTitles: [{ day: 8, title: 'Osaka City Tour (copy)', sliceIndex: 1 }, { day: 9, title: 'Departure', sliceIndex: 1 }] });
+    const out = mergeSliceResults([a, b]);
+    expect(out.dayTitles).toEqual([
+      { day: 8, title: 'Osaka City Tour', sliceIndex: 0 },
+      { day: 9, title: 'Departure', sliceIndex: 1 },
+    ]);
+  });
+});

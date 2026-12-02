@@ -43,6 +43,12 @@ const ItineraryItemSchema = z.object({
   sliceIndex: z.number().int().nonnegative(),
 });
 
+const DayTitleSchema = z.object({
+  day: z.number().int().positive(),
+  title: z.string().min(1),
+  sliceIndex: z.number().int().nonnegative(),
+});
+
 const TermsSchema = z.object({
   exclusions: z.array(z.string()),
   cancellation: z.array(z.string()),
@@ -64,6 +70,8 @@ export const RawSliceResultSchema = z.object({
   header: HeaderFactsSchema,
   pricedLines: z.array(PricedLineSchema),
   itinerary: z.array(ItineraryItemSchema),
+  /** Day headings as written, e.g. "Osaka City Tour". Empty when none on this tile. */
+  dayTitles: z.array(DayTitleSchema).optional().default([]),
   terms: TermsSchema,
   /** Marketing claims found verbatim in the quote. Empty array when none. */
   marketingClaims: z.array(z.string()).optional().default([]),

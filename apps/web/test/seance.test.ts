@@ -147,19 +147,20 @@ describe('deep-link routing', () => {
   it('parses the three deep links', () => {
     expect(parseRoute('#scan=a')).toEqual({ view: 'scan', which: 'a' });
     expect(parseRoute('#scan=b')).toEqual({ view: 'scan', which: 'b' });
+    expect(parseRoute('#scan=c')).toEqual({ view: 'scan', which: 'c' });
     expect(parseRoute('#seance')).toEqual({ view: 'seance' });
   });
 
   it('is tolerant of case and a slash, and falls back to the landing page', () => {
     expect(parseRoute('#SEANCE')).toEqual({ view: 'seance' });
     expect(parseRoute('#/scan=A')).toEqual({ view: 'scan', which: 'a' });
-    for (const h of ['', '#', '#scan=c', '#scan=', '#nope', '#seance=1', '#total-panel']) {
+    for (const h of ['', '#', '#scan=d', '#scan=', '#nope', '#seance=1', '#total-panel']) {
       expect(parseRoute(h)).toEqual({ view: 'landing' });
     }
   });
 
   it('routeHash round-trips', () => {
-    for (const r of [{ view: 'seance' }, { view: 'scan', which: 'a' }, { view: 'scan', which: 'b' }, { view: 'landing' }] as const) {
+    for (const r of [{ view: 'seance' }, { view: 'scan', which: 'a' }, { view: 'scan', which: 'b' }, { view: 'scan', which: 'c' }, { view: 'landing' }] as const) {
       expect(parseRoute(routeHash(r))).toEqual(r);
     }
   });
