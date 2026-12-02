@@ -17,6 +17,11 @@ Dependencies added for the web app:
 - `@types/node` (dev): Node types for `api/`, `scripts/` and `vitest.config.ts` so `npm run typecheck` passes.
 - `@vercel/node` (dev): request and response types for `api/extract.ts`.
 
+Self-hosted fonts (OFL, no runtime CDN), added for the visual redesign:
+- `@fontsource-variable/fraunces`: display headings, with the SOFT and WONK axes.
+- `@fontsource-variable/newsreader`: body text.
+- `@fontsource/ibm-plex-mono`: every money amount, with tabular numbers.
+
 Deep links: `#scan=a`, `#scan=b` and `#seance` open the Quote A scan, the Quote B scan and the Quote Séance directly.
 
 ## Ghost Audit power (packages/mcp, power/ghost-audit)

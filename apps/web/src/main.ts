@@ -1,3 +1,9 @@
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/fraunces/full-italic.css';
+import '@fontsource-variable/newsreader/wght.css';
+import '@fontsource-variable/newsreader/wght-italic.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import './styles.css';
 import { formatINR } from '@ghost-fare/engine';
 import type { ComponentKey } from '@ghost-fare/engine';
@@ -19,7 +25,7 @@ import {
 } from './lib/model.js';
 import { findPlacement, unplacedByPage, glyphSide, type PageWords, type Placement } from './lib/match.js';
 import { loadPages, sliceCanvases, postExtract, ocrPages } from './lib/upload.js';
-import { h, fill, add, ghostIcon } from './lib/dom.js';
+import { h, fill, add, ghostIcon, ghostArt, deskIcon, candleRow } from './lib/dom.js';
 import type { Child } from './lib/dom.js';
 import { parseRoute, routeHash, type Route } from './lib/route.js';
 import { buildSeance, type QuoteIn, type TimelineEntry, type Seance } from './lib/seance.js';
@@ -90,12 +96,22 @@ function renderLanding(message?: string): void {
     h(
       'section',
       { class: 'landing' },
-      h('p', { class: 'eyebrow' }, ghostIcon(), ' Ghost Fare'),
-      h('h1', {}, 'Find out what your travel quote will really cost before you pay.'),
+      h('div', { class: 'lantern', 'aria-hidden': 'true' }),
       h(
-        'p',
-        { class: 'lede' },
-        'Ghosts appear on the exact wording that hides a cost. Answer them with the agency’s replies and the true total appears.',
+        'div',
+        { class: 'hero' },
+        h(
+          'div',
+          { class: 'hero-copy' },
+          h('p', { class: 'eyebrow' }, ghostIcon(), h('span', { class: 'eb-name' }, 'Ghost Fare'), h('span', { class: 'eb-dot', 'aria-hidden': 'true' }, '·'), h('span', { class: 'eb-sub' }, 'a quote auditor')),
+          h('h1', {}, 'Find out what your travel quote will ', h('em', { class: 'really' }, 'really'), ' cost before you pay.'),
+          h(
+            'p',
+            { class: 'lede' },
+            'Ghosts appear on the exact wording that hides a cost. Answer them with the agency’s replies and the true total appears.',
+          ),
+        ),
+        h('div', { class: 'hero-ghost' }, ghostArt()),
       ),
       message ? h('p', { class: 'notice', role: 'status' }, message) : null,
       strip,
@@ -114,7 +130,9 @@ function renderLanding(message?: string): void {
           ['Ghost Scan', 'Open a quote and ghosts rise from the exact wording that hides a cost.'],
           ['Quote Séance', 'Compare two versions and see what vanished when the price dropped.'],
           ['Ask & Banish', 'Send one question. Enter the reply and each ghost is banished, until the true total appears.'],
-        ].map(([t, d]) => h('li', {}, h('h2', {}, ghostIcon(), t), h('p', {}, d))),
+        ].map(([t, d], i) =>
+          h('li', { class: 'index-card' }, h('h2', {}, deskIcon((['magnifier', 'candle', 'quill'] as const)[i] ?? 'quill'), t), h('p', {}, d)),
+        ),
       ),
       h(
         'div',
@@ -533,7 +551,7 @@ function renderGhostPanel(focus: boolean): void {
 
   panel.hidden = false;
   document.body.classList.add('has-sheet');
-  fill(panel,
+  fill(panel, h('div', { class: 'sheet-body' },
     h(
       'div',
       { class: 'panel-head' },
@@ -586,7 +604,7 @@ function renderGhostPanel(focus: boolean): void {
         g.status !== 'open' ? h('button', { class: 'btn ghosty', type: 'button', onclick: () => apply({ kind: 'reset' }) }, 'Clear answer') : null,
       ),
     ),
-  );
+  ));
   panel.onkeydown = (e) => {
     if (e.key === 'Escape') closePanel();
   };
@@ -611,12 +629,9 @@ function renderBar(): void {
   const open = openGhosts(sc.session).filter((g) => sc.summoned.has(g.id)).length;
   const total = computeTotal(sc.session);
   const badge = document.getElementById('badge') as HTMLElement;
-  badge.textContent =
-    sc.summoned.size === 0
-      ? 'Summoning ghosts…'
-      : open === 0 && sc.summoned.size === sc.session.ghosts.length
-        ? 'No open ghosts'
-        : `${open} ghost${open === 1 ? '' : 's'} haunting this quote`;
+  if (sc.summoned.size === 0) badge.textContent = 'Summoning ghosts…';
+  else if (open === 0 && sc.summoned.size === sc.session.ghosts.length) badge.textContent = 'No open ghosts';
+  else fill(badge, h('span', { class: 'num' }, String(open)), ` ghost${open === 1 ? '' : 's'} haunting this quote`);
   if (open !== shownCount) pulse(badge, 'tick', 300);
   shownCount = open;
   (document.getElementById('bar-total') as HTMLElement).textContent =
@@ -723,6 +738,7 @@ function renderTotal(): void {
       ? h(
           'div',
           { class: `true-total revealed${sc.revealed ? '' : ' candle'}` },
+          h('span', { class: 'stamp', 'aria-hidden': 'true' }, 'True total'),
           h('p', { class: 'tt-label' }, 'Your true solo total'),
           h('p', { class: 'tt-amount' }, formatINR(total.totalPaise)),
           h('p', { class: 'fine' }, 'Every part has a confirmed amount or is confirmed as included.'),
@@ -980,6 +996,7 @@ function renderSeance(): void {
     h(
       'div',
       { class: 'seance' },
+      candleRow(),
       h('p', { class: 'eyebrow' }, ghostIcon(), ' Quote A and Quote B'),
       h('h1', { id: 'seance-h', tabindex: '-1' }, s.summary.headline),
       h('p', { class: 'fine on-dark' }, note),
@@ -1051,6 +1068,27 @@ async function route(): Promise<void> {
 }
 
 window.addEventListener('hashchange', () => void route());
+
+// ── Lantern ───────────────────────────────────────────────────────────────────
+
+/** A faint light that follows the cursor on the landing page. Fine pointers only, never with reduced motion. */
+if (typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  let frame = 0;
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType !== 'mouse' || frame || reducedMotion()) return;
+      const lantern = document.querySelector<HTMLElement>('.lantern');
+      if (!lantern) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        lantern.style.transform = `translate3d(${e.clientX - 320}px, ${e.clientY - 320}px, 0)`;
+        lantern.classList.add('on');
+      });
+    },
+    { passive: true },
+  );
+}
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 

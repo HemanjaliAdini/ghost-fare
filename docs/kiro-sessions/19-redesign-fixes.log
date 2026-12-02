@@ -1,0 +1,44 @@
+[tool] Reading listing web
+[tool] Searching for 'strip|fog|grain|lantern|candle|floating|torn|deckle|clip-...' in web
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading styles.css:1
+[tool] status: Completed
+[tool] Searching for 'crop|strip|stamp|claim|tt-label|focus\(|tabindex|tabIndex...' in src
+[tool] status: Completed
+[tool] Reading main.ts:81-220
+[tool] Searching for 'stamp|tt-label|tabindex|tabIndex|\.focus\(|claim|glyph-ri...' in src
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for ''stamp'|tt-label|tabindex|tabIndex|class: 'panel|sheet-bo...' in web
+[tool] status: Completed
+[tool] Searching for 'stamp|tt-label|tt-pending|glyph-|anchor-right|ghost-h' in src
+[tool] status: Completed
+[tool] Searching for 'stamp|tt-|true-total|TRUE|true solo' in dom.ts
+[tool] Searching for 'stamp|tt-|true-total|TRUE|true solo|glyphSide|mark-claim|...' in main.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'stamp|YOUR TRUE|[Yy]our true solo' in web
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && node -e ' let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647; function edge(n,amp,bottom){const p=[];for(let i=0;i<=n;i++){let x=i/n*100;if(i>0&...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && python3 - <<'E' import re d=open('/tmp/deckle.txt').read().splitlines() sheet=d[0].split(':',1)[1]; crop=d[1].split(':',1)[1] c=open('st...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && python3 - <<'E' c=open('styles.css').read() c=c.replace('width: 100%; height: 0; overflow: hidden; background: #f6eed8; contain: paint;'...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > apps/web/test/css.test.ts <<'E' import { readFileSync } from 'node:fs'; import { describe, expect, it } from 'vitest'; const css = readFileSync...
+[tool] status: Completed
+I made all five changes in `apps/web/src/styles.css`. `npm test` passes with 257 tests, and `npm run typecheck` and `npm run build` both succeed. I didn't open the page in a browser, so none of the fixes have been checked by eye, including whether `document.elementFromPoint` now lands on the buttons.
+
+1. **Unclickable buttons:**
+   - **Clipping:** `.strip` and `.crop` now clip their content (`overflow: hidden`, `contain: paint`). `.crop` sizes itself from its `aspect-ratio`.
+   - **`pointer-events: none`:** the strip image, the strip's inner overlay, the fog, grain, vignette, hero ghost and candle row all have it. The lantern and the page background layer already did.
+   - **Test:** the new `apps/web/test/css.test.ts` asserts that these layers have `pointer-events: none`. It also asserts that the strip clips its content and that tabindex `-1` elements get no outline.
+2. **"No hidden costs" claim:**
+   - **Strike line:** each text line now gets one thin, slightly wavy strike line at 55% opacity, centred on the text.
+   - **Ghost tag:** it sits above the claim with a 6px gap. If there's no room above, it goes beside the claim, next to the ghost icon.
+3. **Total plaque:** the revealed plaque has extra top padding, so the rotated "TRUE TOTAL" stamp sits in the top-right corner, above the label.
+4. **Focus ring:** `h1`–`h4`, `section`, `main` and `div` elements with `tabindex="-1"` show no outline on programmatic focus. `:focus-visible` rings on buttons, inputs and the like are unchanged.
+5. **Torn edge:** the ghost panel and the landing strip now use a generated `clip-path` polygon with about 50 small, uneven points per edge. I replaced the old blocky mask on the strip.
+
+**Not checked:** the glyph and chip placement on the claim, and whether the unclipped strip shadow still looks right, both need a quick look in the browser.

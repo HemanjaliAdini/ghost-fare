@@ -27,3 +27,7 @@
 2026-12-02T06:30:37Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/extract/test/merge.test.ts | allowed
 2026-12-02T06:30:40Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/extract/test/schema.test.ts | tests passed 246/246
 2026-12-02T06:30:40Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/extract/test/merge.test.ts | tests passed 246/246
+2026-12-02T06:53:22Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | allowed
+2026-12-02T06:53:22Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | skipped (not under packages/*/src or test)
+2026-12-02T06:53:44Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/README.md | allowed
+2026-12-02T06:53:44Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/README.md | skipped (not under packages/*/src or test)

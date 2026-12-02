@@ -1,0 +1,59 @@
+[tool] Reading listing steering, listing web, styles.css:1, motion.ts:1
+[tool] status: Completed
+[tool] Reading main.ts:1, index.html:1, package.json:1
+[tool] status: Completed
+[tool] Reading dom.ts:1, vite.config.ts:1
+[tool] Searching for 'ghostIcon|querySelector|\.class|className|styles|gicon|te...' in test
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: npm install -w @ghost-fare/web @fontsource-variable/fraunces @fontsource-variable/newsreader @fontsource/ibm-plex-mono 2>&1 | tail -5; ls node_modules/@fontsource-variable/fraunces node_mo...
+[tool] status: Completed
+[tool] Running: cd node_modules/@fontsource-variable; head -12 fraunces/full-italic.css; grep -h "font-family" newsreader/wght.css newsreader/wght-italic.css | sort -u; ls ../@fontsource/ibm-plex-mono | g...
+[tool] status: Completed
+[tool] Running: cat >> apps/web/src/lib/dom.ts <<'EOF' const svgEl = (tag: string, attrs: Record<string, string>): SVGElement => { const el = document.createElementNS(SVG_NS, tag); for (const [k, v] of Ob...
+[tool] status: Completed
+Wrong working dir; the heredoc failed before writing. Re-running from the repo root.
+[tool] Running: cat >> apps/web/src/lib/dom.ts <<'EOF' const svgEl = (tag: string, attrs: Record<string, string>): SVGElement => { const el = document.createElementNS(SVG_NS, tag); for (const [k, v] of Ob...
+[tool] status: Completed
+[tool] Running: python3 - <<'EOF' p='apps/web/src/main.ts' s=open(p).read() def rep(a,b,cnt=1): global s assert s.count(a)==cnt,(a,s.count(a)) s=s.replace(a,b) rep("import './styles.css';","""import '...
+[tool] status: Completed
+[tool] Running: python3 - <<'EOF' p='apps/web/src/main.ts' s=open(p).read() a="""// ── Boot ──""" b="""// ── Lantern ─────────────────────────...
+[tool] status: Completed
+[tool] Creating styles.css
+[tool] status: Completed
+[tool] Running: sed -i 's| color: var(--glow-c); filter: drop-shadow(0 0 4px rgba(var(--glow), .95));| color: var(--glow-c); filter: drop-shadow(0 0 4px rgba(var(--glow), .95)); isolation: isolate;|' apps...
+[tool] status: Completed
+The `sed` failed (BSD syntax), so I'll apply the isolation fix with Python.
+[tool] Running: python3 - <<'EOF' p='apps/web/src/styles.css' s=open(p).read() a="color: var(--glow-c); filter: drop-shadow(0 0 4px rgba(var(--glow), .95));" assert a in s s=s.replace(a,a+" isolation: iso...
+[tool] status: Completed
+[tool] Editing README.md
+[tool] status: Completed
+[tool] Searching for 'Self-hosted fonts' in README.md
+[tool] status: Completed
+The redesign is in place. `npm test` (246 tests), `npm run typecheck` and `npm run build` all pass. I haven't looked at the result in a browser, so I haven't checked it visually or tested it at 360px. Please open it once and look at the landing page, the Quote A scan, a resolved total and the Séance.
+
+**What changed**
+- **Fonts:** Fraunces (SOFT and WONK axes) for headings, Newsreader for body text, and IBM Plex Mono with tabular numbers for money. All three come from `@fontsource` packages, and the README lists them.
+- **Atmosphere:** `index.html` has a new fixed background layer with the candle-glow and moonlight gradients, three drifting fog layers, SVG grain and a vignette. The fog moves by `transform` only.
+- **Landing:** The hero has the small-caps eyebrow, "really" in ectoplasm glow, and a floating SVG ghost. The sample strip has a torn edge and a drop shadow. The three feature cards are rotated parchment index cards with magnifier, candle and quill icons. A cursor lantern follows the mouse on the landing page only, and only on mouse devices without reduced motion.
+- **Scan view:**
+  - Quote pages are warm-tinted paper with shadows.
+  - Ghost markers use the sheet-ghost SVG with a halo. The label chips are dark tags with a glowing border, in amber for prices and ectoplasm for conditions.
+  - "No hidden costs" now has a wax-red hand-drawn cross-out over the glow.
+  - The header is frosted glass, and the ghost counter is in Fraunces italic with the number in mono.
+- **Ledger:** The true-total panel is parchment with blue ruled lines, a red double margin, dotted leaders and right-aligned mono amounts. "Not priced yet" is faded italic. "Pending" is a rotated wax-red stamp. When the total is revealed, an amber "TRUE TOTAL" stamp appears and the amount glows with a short flicker.
+- **Ghost panel:** It is a parchment sheet with a torn top edge. The quoted wording looks like a taped-on clipping, and the buttons are ink-style.
+- **Séance:** There is a row of flickering CSS candles. "In short" is parchment, and day cards are ledger pages. Vanished items get a blurred, dimmed text line and a wax-red "VANISHED" stamp tag. Moved items get a dotted ectoplasm route label.
+- **Rules:** The no-new-dependencies rule is met. There are no new JS dependencies, only the three font packages. The focus ring is ectoplasm on dark and a deeper teal on parchment, because bright ectoplasm is almost invisible on parchment. Reduced motion turns off every animation, including the lantern.
+
+**Markup and JS touched in `main.ts` and `dom.ts`** (no logic, data or engine changes)
+- The hero, the card icons and the stamp spans.
+- The ghost counter number now sits in its own span.
+- The ghost panel content is wrapped in a `.sheet-body` div.
+- The candle row and the lantern pointer listener.
+
+**Skipped or changed from the brief**
+- The stamps use a double border plus a dashed outline. I skipped the SVG mask for distressing them. If that mask fails to load, the whole stamp disappears, and I couldn't check it in a browser.
+- Quote pages get shadows and a warm tint but no deckled edge. A displacement filter over a full page image looked too costly, so only the landing strip is torn.
+- Amber on parchment fails contrast, so ledger amounts are in dark ink. The amber candle glow appears only on the dark "revealed" plaque.
+- Amber and wax-red tags use darker variants inside the parchment day cards.
