@@ -1,0 +1,146 @@
+/**
+ * merge.test.ts – unit tests for mergeSliceResults
+ */
+
+import { describe, it, expect } from 'vitest';
+import { mergeSliceResults } from '../src/merge.js';
+import type { RawSliceResult } from '../src/types.js';
+
+function makeSlice(overrides: Partial<RawSliceResult> = {}): RawSliceResult {
+  return {
+    header: {
+      travellers: '2 Adults',
+      roomType: '1 Double Bed',
+      duration: '6 Nights / 7 Days',
+      inclusions: ['Hotels', 'Sightseeings', 'Transfers', 'Visa'],
+      headline: '₹1,36,654 per person',
+    },
+    pricedLines: [],
+    itinerary: [],
+    terms: {
+      exclusions: [],
+      cancellation: [],
+      surcharges: [],
+      standardCheckInTime: null,
+      standardCheckOutTime: null,
+    },
+    marketingClaims: [],
+    candidateGhosts: [],
+    ...overrides,
+  };
+}
+
+describe('mergeSliceResults – basic', () => {
+  it('throws when given zero slices', () => {
+    expect(() => mergeSliceResults([])).toThrow();
+  });
+
+  it('single slice → merged: false', () => {
+    const result = mergeSliceResults([makeSlice()]);
+    expect(result.merged).toBe(false);
+  });
+
+  it('two slices → merged: true', () => {
+    const result = mergeSliceResults([makeSlice(), makeSlice()]);
+    expect(result.merged).toBe(true);
+  });
+
+  it('uses header from first slice with non-empty headline', () => {
+    const a = makeSlice({ header: { travellers: '2 Adults', roomType: '1 Double Bed', duration: '6N', inclusions: [], headline: '' } });
+    const b = makeSlice({ header: { travellers: '2 Adults', roomType: '1 Double Bed', duration: '6N', inclusions: [], headline: '₹1,36,654 per person' } });
+    const result = mergeSliceResults([a, b]);
+    expect(result.header.headline).toBe('₹1,36,654 per person');
+  });
+});
+
+describe('mergeSliceResults – priced lines de-duplication', () => {
+  it('identical priced lines appear once', () => {
+    const line = { label: 'Visa Cost', amountAsWritten: '₹5,000', sliceIndex: 0 };
+    const a = makeSlice({ pricedLines: [line] });
+    const b = makeSlice({ pricedLines: [{ ...line, sliceIndex: 1 }] });
+    const result = mergeSliceResults([a, b]);
+    expect(result.pricedLines).toHaveLength(1);
+    expect(result.pricedLines[0]?.label).toBe('Visa Cost');
+  });
+
+  it('two different priced lines both appear', () => {
+    const a = makeSlice({ pricedLines: [{ label: 'Visa Cost', amountAsWritten: '₹5,000', sliceIndex: 0 }] });
+    const b = makeSlice({ pricedLines: [{ label: 'Land Package', amountAsWritten: '₹1,10,000', sliceIndex: 1 }] });
+    const result = mergeSliceResults([a, b]);
+    expect(result.pricedLines).toHaveLength(2);
+  });
+
+  it('amount disagreement on same label raises contradiction ghost', () => {
+    const a = makeSlice({ pricedLines: [{ label: 'Visa Cost', amountAsWritten: '₹5,000', sliceIndex: 0 }] });
+    const b = makeSlice({ pricedLines: [{ label: 'Visa Cost', amountAsWritten: '₹7,500', sliceIndex: 1 }] });
+    const result = mergeSliceResults([a, b]);
+    const contradictions = result.candidateGhosts.filter((g) => g.category === 'contradiction');
+    expect(contradictions.length).toBeGreaterThan(0);
+  });
+});
+
+describe('mergeSliceResults – itinerary de-duplication', () => {
+  it('same day+type+text appears once', () => {
+    const item = { day: 1, type: 'hotel' as const, text: 'Check in at hotel', sliceIndex: 0 };
+    const a = makeSlice({ itinerary: [item] });
+    const b = makeSlice({ itinerary: [{ ...item, sliceIndex: 1 }] });
+    const result = mergeSliceResults([a, b]);
+    expect(result.itinerary).toHaveLength(1);
+  });
+
+  it('different days produce separate items', () => {
+    const a = makeSlice({ itinerary: [{ day: 1, type: 'hotel' as const, text: 'Check in', sliceIndex: 0 }] });
+    const b = makeSlice({ itinerary: [{ day: 2, type: 'hotel' as const, text: 'Check in', sliceIndex: 1 }] });
+    const result = mergeSliceResults([a, b]);
+    expect(result.itinerary).toHaveLength(2);
+  });
+});
+
+describe('mergeSliceResults – ghost de-duplication', () => {
+  it('same category + similar sourceText appears once', () => {
+    const ghost = { category: 'occupancy' as const, sourceText: 'Travelers: 2 Adults', sliceIndex: 0 };
+    const a = makeSlice({ candidateGhosts: [ghost] });
+    const b = makeSlice({ candidateGhosts: [{ ...ghost, sliceIndex: 1 }] });
+    const result = mergeSliceResults([a, b]);
+    const occupancyGhosts = result.candidateGhosts.filter((g) => g.category === 'occupancy');
+    expect(occupancyGhosts.length).toBe(1);
+  });
+
+  it('different categories both appear even with same text', () => {
+    const a = makeSlice({ candidateGhosts: [{ category: 'occupancy' as const, sourceText: 'Travelers: 2 Adults', sliceIndex: 0 }] });
+    const b = makeSlice({ candidateGhosts: [{ category: 'missing-leg' as const, sourceText: 'Travelers: 2 Adults', sliceIndex: 0 }] });
+    const result = mergeSliceResults([a, b]);
+    expect(result.candidateGhosts.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('mergeSliceResults – marketingClaims de-duplication', () => {
+  it('marketing claims from multiple slices are merged and de-duplicated', () => {
+    const a = makeSlice({ marketingClaims: ['Transparent Pricing: No hidden costs'] });
+    const b = makeSlice({ marketingClaims: ['Transparent Pricing: No hidden costs', 'Best value guaranteed'] });
+    const result = mergeSliceResults([a, b]);
+    expect(result.marketingClaims).toHaveLength(2);
+    expect(result.marketingClaims).toContain('Transparent Pricing: No hidden costs');
+    expect(result.marketingClaims).toContain('Best value guaranteed');
+  });
+
+  it('no marketing claims → empty array', () => {
+    const result = mergeSliceResults([makeSlice()]);
+    expect(result.marketingClaims).toEqual([]);
+  });
+});
+
+describe('mergeSliceResults – standardCheckOutTime', () => {
+  it('picks first non-empty check-out time', () => {
+    const a = makeSlice({ terms: { exclusions: [], cancellation: [], surcharges: [], standardCheckInTime: '3 PM', standardCheckOutTime: '10 AM' } });
+    const b = makeSlice({ terms: { exclusions: [], cancellation: [], surcharges: [], standardCheckInTime: null, standardCheckOutTime: null } });
+    const result = mergeSliceResults([a, b]);
+    expect(result.terms.standardCheckOutTime).toBe('10 AM');
+    expect(result.terms.standardCheckInTime).toBe('3 PM');
+  });
+
+  it('null when no slice has a check-out time', () => {
+    const result = mergeSliceResults([makeSlice()]);
+    expect(result.terms.standardCheckOutTime).toBeNull();
+  });
+});

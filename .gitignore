@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Vercel deployment artefacts
+.vercel/
+
+# TypeScript build output
+dist/
+*.tsbuildinfo
+
+# Vitest coverage
+coverage/
+
+# macOS metadata
+.DS_Store
+
+# Editor directories
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+# Keep Kiro session logs (they are project documentation)
+!docs/kiro-sessions/*.log
+
+# NOTE: .kiro/ is intentionally NOT ignored – it holds steering, specs and
+# agent configuration that must be version-controlled.

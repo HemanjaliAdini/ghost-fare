@@ -1,0 +1,17 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./packages/engine"
+    },
+    {
+      "path": "./packages/extract"
+    },
+    {
+      "path": "./packages/mcp"
+    },
+    {
+      "path": "./api"
+    }
+  ]
+}

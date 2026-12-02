@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Fare | Solo quote comparison</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#171421;color:#f5f0e6;font:16px/1.5 "Trebuchet MS",sans-serif}
+main{max-width:1050px;margin:auto;padding:44px 5vw}
+header{border-bottom:1px solid #72687c;padding-bottom:18px}
+h1,h2{font-family:Georgia,serif;font-weight:normal}
+h1{font-size:clamp(48px,9vw,96px);line-height:1;margin:12px 0;color:#e4ffa5}
+h2{margin:0;font-size:29px}
+p{margin:8px 0 18px}
+
+/* ---- cards layout ------------------------------------------------ */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px;margin:24px 0}
+article{background:#292336;border:1px solid #62566e;border-radius:16px;padding:24px}
+small{color:#dfc9f1}
+blockquote{margin:12px 0 20px;padding-left:12px;border-left:2px solid #ba9acb}
+
+/* ---- card header with edit button -------------------------------- */
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px}
+.card-header h2{flex:1;margin:0}
+.edit-offer-btn{font-size:13px;padding:4px 10px;background:transparent;border:1px solid #ba9acb;color:#dfc9f1;border-radius:6px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.edit-offer-btn:hover{background:#3a2e4e}
+
+/* ---- occupancy badge -------------------------------------------- */
+.occupancy-badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:20px;margin-bottom:12px;background:#3a2e4e;color:#dfc9f1;border:1px solid #62566e}
+.occupancy-badge[data-occupancy="twin"]{background:#4a2e1e;border-color:#ba7a4e;color:#f5d9c0}
+
+/* ---- inputs / buttons ------------------------------------------- */
+label{display:grid;grid-template-columns:1fr 115px;align-items:center;gap:8px;margin:10px 0}
+input,button,textarea{font:inherit;border-radius:6px;padding:8px;border:1px solid #887d91}
+input,textarea{background:#191523;color:white;width:100%}
+button{background:#e4ffa5;color:#21192b;cursor:pointer}
+output{display:block;color:#e4ffa5;margin:18px 0;font-weight:bold}
+textarea{margin:12px 0;min-height:100px}
+
+/* ---- focus rings ------------------------------------------------- */
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #ffbf71;outline-offset:2px}
+
+/* ---- ghost icon -------------------------------------------------- */
+.ghost{display:inline-block;width:15px;height:18px;margin-right:6px;
+  background:radial-gradient(circle at 33% 42%,#221b2b 1px,transparent 2px),
+             radial-gradient(circle at 67% 42%,#221b2b 1px,transparent 2px),#d3bcff;
+  border-radius:50% 50% 2px 2px;vertical-align:middle}
+
+/* ---- summary ----------------------------------------------------- */
+.summary{font-size:20px;padding:16px 0;border-top:1px dashed #887d91}
+
+/* ================================================================== */
+/*  Edit dialog                                                        */
+/* ================================================================== */
+#edit-dialog{
+  display:none;             /* JS sets hidden attr; display bridges the gap */
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.72);
+  z-index:100;
+  align-items:center;justify-content:center;
+  padding:16px;
+}
+#edit-dialog:not([hidden]){display:flex}
+
+.dialog-inner{
+  background:#292336;border:1px solid #62566e;border-radius:16px;
+  padding:28px 24px;width:100%;max-width:480px;
+  max-height:90vh;overflow-y:auto;
+}
+.dialog-inner h2{margin:0 0 20px;font-size:22px;color:#e4ffa5}
+.dialog-inner label{display:flex;flex-direction:column;gap:4px;margin:14px 0;font-size:14px;color:#dfc9f1;grid-template-columns:unset}
+.dialog-inner input[type="text"],
+.dialog-inner textarea{background:#191523;color:white;border:1px solid #887d91;border-radius:6px;padding:8px;font:inherit;width:100%}
+.dialog-inner textarea{min-height:72px;resize:vertical}
+.dialog-inner fieldset{border:1px solid #62566e;border-radius:8px;padding:12px 16px;margin:14px 0}
+.dialog-inner legend{color:#dfc9f1;font-size:14px;padding:0 4px}
+.radio-label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:6px 0;font-size:15px;grid-template-columns:unset}
+.radio-label input[type="radio"]{width:auto;margin:0;accent-color:#e4ffa5}
+.dialog-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.dialog-actions button{flex:1}
+#edit-cancel-btn{background:transparent;border:1px solid #887d91;color:#f5f0e6}
+#edit-cancel-btn:hover{background:#3a2e4e}
+</style>
+
+<main>
+  <header>
+    <h1>Ghost Fare</h1>
+    <p>What will this tour cost if you go solo?</p>
+  </header>
+  <p>Compare two fictional five-day Japan offers from Chennai. Enter confirmed amounts in rupees.
+     Leave unknown costs blank and enter&nbsp;0 for anything already included.</p>
+  <section class="cards" aria-label="Quotes"></section>
+  <p class="summary" aria-live="polite"></p>
+</main>
+
+<script src="app.js"></script>
+</html>

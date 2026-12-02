@@ -1,0 +1,47 @@
+[tool] status: Failed
+[tool] Finding **/build-sample-pages.ts in Ghost-Fare
+[tool] status: Completed
+[tool] Reading listing steering, build-sample-pages.ts:1
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' import json for q in ('quote-a','quote-b'): d=json.load(open(f'apps/web/public/samples/{q}/words.json')) print(q,[(p['page'],len(p[...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' p='scripts/build-sample-pages.ts' s=open(p).read() # helpers s=s.replace("""/** Brand tokens: capitalised""","""/** Levenshtein dis...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npm run build:samples 2>&1 | tail -40
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' p='scripts/build-sample-pages.ts' s=open(p).read() s=s.replace(" const digits = joined.replace"," const bb = l.bbox;\n const digits...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && node -e " const {createCanvas,loadImage}=require('@napi-rs/canvas');const fs=require('fs'); (async()=>{const im=await loadImage('apps/web/public/samp...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > /tmp/crop.mjs <<'EOF' import {createCanvas,loadImage} from '/Users/hemanjaliadini/Ghost-Fare/node_modules/@napi-rs/canvas/index.js'; import fs ...
+[tool] status: Completed
+[tool] Reading image /tmp/c1.png, /tmp/c2.png, /tmp/c3.png
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' p='scripts/build-sample-pages.ts' s=open(p).read() a=s.index("/** True if text contains a brand token exactly") b=s.index("/** Bran...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -i 's#quote-a/page-5#quote-b/page-5#; s#/tmp/c3#/tmp/d3#' /tmp/crop.mjs && node /tmp/crop.mjs; (npm test 2>&1 | tail -15; npm run build 2>&1 | ta...
+[tool] status: Completed
+[tool] Running: cd /tmp && sed -i '' 's#quote-a/page-5#quote-b/page-5#; s#/tmp/c3#/tmp/d3#' crop.mjs && node crop.mjs && ls d3.png
+[tool] status: Completed
+[tool] Reading image /tmp/d3.png
+[tool] status: Completed
+The brand name is now covered in the image on both quotes. `npm run build:samples` passes its new image check, and `npm test` (231 tests) and `npm run build` also pass.
+
+**Cause:** the brand word was missing from `words.json`, but no block had been drawn over it in the PNG. The detector skipped OCR words below 30 confidence and only matched the brand exactly. The Quote A line had the wrong OCR confidence or spelling to be covered, so the image still showed the name.
+
+**Changes to `scripts/build-sample-pages.ts`:**
+- **Brand matching:** a word counts as the brand if it contains the brand token (so "BrandTours" matches) or is an OCR variant of it. The variant rule allows edit distance 2 for tokens of 6 or more letters and 1 for shorter ones. It also matches same-length windows within distance 1. Brand words are covered at any OCR confidence, and a following "Tours" or "Travels" word gets the same block.
+- **Where brand tokens come from:** they are learned from both quotes' "Curated by" cards. They stay in memory and are never written to a file or log.
+- **Word removal:** a word leaves `words.json` only if it overlaps a drawn block. Any brand-like word that is still there makes the build fail.
+- **Image check:** after each PNG is written, tesseract runs again on the redacted image. The build fails if a brand token, URL, email (a real `x@y.z` pattern) or 10+ digit number is still readable. The error says which kind of leak it was and never prints the text.
+
+**New blocks:**
+- **Quote A page 5:** one new block, over the brand and "Tours" at the start of the cancellation-charges line.
+- **Quote B page 5:** none. The count stayed at 4, and I checked the crop of that page. The brand is already covered there.
+- **All other pages:** the block counts are unchanged.
+
+I loosened the first version of the image check because it falsely flagged ordinary sentences on page 5. The cause was fuzzy matching on whole joined lines and a stray "@" that OCR read from "20%". If you want the strict "any @ fails" rule back, say so.
+
+I also left a `DEBUG_REDACT=1` option in the script. It prints only the position of any failing line, never its text.

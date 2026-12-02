@@ -1,0 +1,40 @@
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && ls .kiro/steering .kiro/hooks .kiro/agents docs/kiro-sessions 2>&1; for f in .kiro/hooks/*.sh; do echo "=== $f"; cat "$f"; done; echo ===; cat .kiro/...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat package.json | head -30; npm test --silent 2>&1 | tail -15; git check-ignore -v docs/kiro-sessions/hooks.log; git status --short | head; sed -n 1...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/.kiro/hooks && cat > log-lib.sh <<'EOF' #!/usr/bin/env bash # log-lib.sh – shared helper. Appends one line per hook run to docs/kiro-sessions/hooks.lo...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/.kiro/hooks && python3 - <<'EOF' p='test-on-save.sh'; s=open(p).read() s=s.replace(''' N=$(echo "$OUT" | sed -n 's/^ *Tests *\\([0-9][0-9]*\\) passed.*/...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && : > docs/kiro-sessions/hooks.log && ls scratch 2>&1 | head -1; git diff --stat 2>&1 | head -2 timeout 600 kiro-cli chat --agent ghost-fare --trust-to...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && echo -e "\n=== run 2: task (a) retried ===" >> docs/kiro-sessions/13b-hooks-demo.log timeout 600 kiro-cli chat --agent ghost-fare --trust-tools=read,...
+[tool] status: Completed
+Both hooks fired. Now the final test run.
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npm test --silent 2>&1 | tail -6; git check-ignore -v docs/kiro-sessions/hooks.log docs/kiro-sessions/13b-hooks-demo.log; grep -c AIza docs/kiro-sess...
+[tool] status: Completed
+All three hooks now log to `docs/kiro-sessions/hooks.log`. The demo run showed `test-on-save` and `block-api-keys` firing. `npm test` passes (231/231).
+
+**Hook changes (in `.kiro/hooks/`)**
+- A new `log-lib.sh` writes one line per run: `ISO-UTC timestamp | hook | path | outcome`. It never receives file contents, so `block-api-keys` can't log the matched key.
+- `block-api-keys.sh` logs `blocked write: API-key pattern found` or `allowed`.
+- `test-on-save.sh` logs `tests passed P/N`, `tests failed: N`, or `skipped (not under packages/*/src or test)`.
+- `update-readme.sh` logs `README update context generated`, and only when the prompt is exactly "Update README". Logging every prompt would add noise. The hook only prepares context for the agent, so it can't say the README was actually updated.
+- I also fixed a bug in `test-on-save.sh` and `update-readme.sh`. They ran `cd` three levels up from `.kiro/hooks`, which is outside the repo, so the tests would have run in the wrong directory. They now go to the repo root.
+
+**`.gitignore`:** no change was needed. The existing `!docs/kiro-sessions/*.log` line already keeps `hooks.log` and the demo log. `git check-ignore` confirms this.
+
+**Demo** (output in `docs/kiro-sessions/13b-hooks-demo.log`, which has two runs):
+- **Task (a):** the first run made no edit, because every function in `money.ts` already had a doc comment. I reran with an explicit instruction to add ` * Pure function: no I/O.` to the `formatINR` comment. That edit succeeded and triggered the tests.
+- **Task (b):** the fake-key write to `scratch/key-test.txt` was blocked and not retried.
+- `scratch/` was never created, so there was nothing to delete.
+- Neither the demo log nor `hooks.log` contains the fake key (0 matches for `AIza`).
+
+**`hooks.log`** (I emptied my smoke-test lines first, so this is only the demo run):
+```
+2026-12-02T05:33:44Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/scratch/key-test.txt | blocked write: API-key pattern found
+2026-12-02T05:34:03Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/money.ts | allowed
+2026-12-02T05:34:06Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/money.ts | tests passed 231/231
+```
+
+The `money.ts` doc-comment line from the demo is still in the file. The paths in the log are absolute because that's how the agent passes them.

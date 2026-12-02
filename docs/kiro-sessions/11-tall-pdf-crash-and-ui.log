@@ -1,0 +1,128 @@
+[tool] Reading listing steering, listing mcp, listing web
+[tool] Searching for 'createCanvas|TILE_HEIGHT|page\.render|getViewport' in Ghost-Fare
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading pages.ts:1, upload.ts:1, pages.test.ts:1
+[tool] status: Completed
+[tool] Running: ls -la /Users/hemanjaliadini/Downloads/Japan-6N-1.pdf; cd /Users/hemanjaliadini/Ghost-Fare && ls packages/mcp/dist | head; node -e "import(\"./packages/mcp/dist/pages.js\").then(async m=>{...
+[tool] status: Completed
+Reproduced. Now rewrite the Node path to render per tile.
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/mcp && python3 - <<'EOF' p='src/pages.ts' s=open(p).read() a=s.index('async function pdfToCanvases') b=s.index('async function imageToCanvas') ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > /tmp/probe.mjs <<'EOF' import { createCanvas, Path2D, DOMMatrix, ImageData } from '@napi-rs/canvas'; globalThis.Path2D=Path2D;globalThis.DOMMat...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > probe.mjs <<'EOF' import fs from 'fs'; const b=fs.readFileSync('/Users/hemanjaliadini/Downloads/Japan-6N-1.pdf').toString('latin1'); for (const...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > probe.mjs <<'EOF' import { createCanvas, Path2D, DOMMatrix, ImageData } from '@napi-rs/canvas'; globalThis.Path2D=Path2D;globalThis.DOMMatrix=D...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > probe.mjs <<'EOF' import { createCanvas, ImageData } from '@napi-rs/canvas'; const step=(m)=>console.log(m); const src=createCanvas(1242,7500);...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > probe.mjs <<'EOF' import { createCanvas, Path2D, DOMMatrix, ImageData } from '@napi-rs/canvas'; globalThis.Path2D=Path2D;globalThis.DOMMatrix=D...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > probe.mjs <<'EOF' import { createCanvas, ImageData } from '@napi-rs/canvas'; const q=process.argv[2]; const src=createCanvas(1242,7500); const ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && find node_modules -path '*@napi-rs/canvas/package.json' -maxdepth 6 | xargs grep -H '"version"'; grep -n "napi-rs/canvas" node_modules/pdfjs-dist/leg...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && grep -n "CanvasFactory" node_modules/pdfjs-dist/legacy/build/pdf.mjs | head -30; sed -n 11440,11470p node_modules/pdfjs-dist/legacy/build/pdf.mjs
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -n 10913,10955p node_modules/pdfjs-dist/legacy/build/pdf.mjs; grep -n "class NodeCanvasFactory\|BaseCanvasFactory" node_modules/pdfjs-dist/types/...
+[tool] status: Completed
+Fix: give pdf.js a `CanvasFactory` that uses the same `@napi-rs/canvas` copy as the target canvas, keep the per-tile rendering, and add an explicit pixel cap. I'll also render tall images per tile.
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/mcp && python3 - <<'EOF' p='src/pages.ts' s=open(p).read() s=s.replace('''export const MAX_PDF_PAGES = 8; ''','''export const MAX_PDF_PAGES = 8...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/mcp && python3 - <<'EOF' p='src/pages.ts' s=open(p).read() a=s.index('/** Cut tall pages'); b=s.index('/** PDF or image bytes') s=s[:a]+s[b:] o...
+[tool] status: Completed
+The real quote now slices into 8 tiles. Quick visual check that the offset rendering is correct (written to /tmp, not the repo):
+[tool] status: Failed
+
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && node -e "import(\"./packages/mcp/dist/pages.js\").then(async m=>{const fs=require('fs');const s=await m.bytesToSlices(new Uint8Array(fs.readFileSync(...
+[tool] status: Completed
+[tool] Running: ls -la /tmp/gf-t*.png; echo $TMPDIR; mkdir -p ~/.gf-check && cp /tmp/gf-t3.png /tmp/gf-t7.png ~/.gf-check/ && ls ~/.gf-check
+[tool] status: Completed
+[tool] Reading image /Users/hemanjaliadini/.gf-check/gf-t3.png, /Users/hemanjaliadini/.gf-check/gf-t7.png
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: rm ~/.gf-check/gf-t3.png ~/.gf-check/gf-t7.png /tmp/gf-t3.png /tmp/gf-t7.png && rmdir ~/.gf-check && echo cleaned
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/mcp && python3 - <<'EOF' p='test/pages.test.ts' s=open(p).read() s=s.replace("import { bytesToSlices, sniffKind, PAGE_WIDTH, MAX_SLICES } from ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run packages/mcp/test/pages.test.ts 2>&1 | tail -12; git stash -q -- packages/mcp/src/pages.ts && npx vitest run packages/mcp/test/pages.t...
+[tool] status: Completed
+Test passes. To confirm the test would have caught the crash, I'll temporarily remove the factory line and rerun:
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cp packages/mcp/src/pages.ts /tmp/pages.bak && sed -i '' '/CanvasFactory: SameCopyCanvasFactory,/d' packages/mcp/src/pages.ts && npx vitest run packa...
+[tool] status: Completed
+The worker crashed without the factory, so the test catches the regression. Now the browser path. Checking how `main.ts` uses the page canvases:
+[tool] Searching for 'loaded|urls|canvases|ocrPages|PAGE_WIDTH' in main.ts
+[tool] status: Completed
+[tool] Reading main.ts:196-235
+[tool] status: Completed
+[tool] Reading match.ts:1
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat vitest.config.ts; head -20 apps/web/test/web.test.ts; cat package.json | head -30
+[tool] status: Completed
+I'll put the band and tile geometry in a small pure module so it can be tested without a DOM.
+[tool] Creating tiles.ts
+[tool] status: Completed
+Now the upload code:
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web && python3 - <<'EOF' p='src/lib/upload.ts' s=open(p).read() a=s.index("export const PAGE_WIDTH"); b=s.index("export type ExtractOutcome") new='...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web && python3 - <<'EOF' p='src/lib/upload.ts' s=open(p).read() s=s.replace("import type { PageWords } from './match.js';\n\nimport {","import type...
+[tool] status: Completed
+Now the UI fixes. Looking at the landing markup, the glyph placement code and the styles:
+[tool] Searching for 'séance: compare|Hold a s|strip|glyph|class="btn|btn-' in src
+[tool] Reading haunt.ts:1
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && sed -n 75,190p main.ts; grep -n "anchor-right\|glyph\|'mark\|class: 'mark\|rising" main.ts
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && sed -n 1,200p styles.css
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && sed -n 200,end styles.css 2>/dev/null; sed -n '200,$p' styles.css | grep -n "seance\|strip\|crop\|\.how" ; sed -n 370,430p main.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && grep -n "drift-up\|\.btn.seance\|class: 'btn seance\|btn seance" styles.css main.ts ../test/*.ts; grep -n "function ghostIcon" -A8 lib/d...
+[tool] status: Completed
+Adding a pure placement helper to `match.ts`. It picks above, right or left of the matched box, whichever is free of OCR words:
+[tool] Editing match.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && grep -n "from './lib/match.js'" main.ts; grep -n "sc.words\|words:" main.ts | head -20
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && python3 - <<'EOF' p='main.ts' s=open(p).read() def rep(a,b): global s assert s.count(a)==1, a s=s.replace(a,b) rep("import { findPlac...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && python3 - <<'EOF' p='styles.css' s=open(p).read() s=s.replace(".mark.rising .glyph { animation: float-up .9s ease-out 1; }",".mark.risin...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > apps/web/test/probe.test.ts <<'EOF' import { readFileSync } from 'node:fs'; import { it } from 'vitest'; import { findPlacement, type PageWords...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > apps/web/test/probe.test.ts <<'EOF' import { readFileSync } from 'node:fs'; import { it } from 'vitest'; import { findPlacement, glyphSide, typ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -n '/export type GlyphSide/,$p' apps/web/src/lib/match.ts | head -20
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && node -e ' const words=JSON.parse(require("fs").readFileSync("apps/web/public/samples/quote-a/words.json","utf8")); const p=words.find(w=>w.page===0);...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -n '/const zones/,$p' apps/web/src/lib/match.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' p='apps/web/src/lib/match.ts' s=open(p).read() a=s.index("export type GlyphSide") s=s[:a]+'''export type GlyphSide = 'above' | 'rig...
+[tool] status: Completed
+Now the glyphs for "2 Adults" and the "Transparent Pricing" claim go to the right of the matched line, as requested. Adding regression tests that use the real sample word boxes:
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -i '' "s/import { findPlacement, unplacedByPage, type PageWords, type Placement } from '..\/src\/lib\/match.js';/import { findPlacement, unplaced...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npm run build 2>&1 | tail -6; echo build=$?; npm run typecheck 2>&1 | tail -6; echo "typecheck exit=${PIPESTATUS[0]}"; node -e "import(\"./packages/m...
+[tool] status: Completed
+I fixed all four issues. `npm run build`, `npm test` (226 tests, 18 files) and `npm run typecheck` all pass. I checked the UI fixes with tests against the sample word boxes but haven't looked at them in a browser, so please give the landing page and scan view a quick visual check.
+
+**1. Crash.** I reproduced it (exit 139). The giant canvas wasn't the real cause. Two native copies of `@napi-rs/canvas` were loaded: 1.2.1 at the top level and 0.1.100 inside `pdfjs-dist`. pdf.js decodes the quote's three embedded JPEGs onto canvases made with its own copy, and drawing those onto our canvas segfaults Node. The old test PDF had no images, so it never hit this.
+- **Fix:** `packages/mcp/src/pages.ts` now gives pdf.js a canvas factory that uses our copy.
+- **Per-tile rendering:** as you asked, each tile is also rendered on its own canvas of at most 2000 px, with a vertical offset. Tall images get the same treatment. A total pixel cap (`MAX_TOTAL_PIXELS`) applies, and I removed the now-unused `sliceCanvases`.
+- **Result:** `Japan-6N-1.pdf` now gives 8 slices. I viewed two of them to check the offsets, then deleted them; nothing from the quote was copied into the repo.
+- **Test:** a generated 825×12000 pt single-page PDF with an embedded image must slice into 7 tiles, none taller than 2000 px. I confirmed it fails when the fix is removed.
+
+**Browser upload (`apps/web`).** Each PDF page or image is now rendered into separate bands of at most 2000 px, again with an offset. The scan view shows each band as one page. The overlapping tiles sent to the model are built from neighbouring bands, so no canvas is ever taller than 2000 px. The geometry is in a new `lib/tiles.ts` with tests, and the same pixel cap shows a notice when it cuts the file short.
+- **Trade-off:** a line of text that falls exactly on a band edge may not be matched by OCR. That ghost then shows as a "wording not found" pin instead of a marker.
+
+**2. Séance button.** The button's `seance` class was also the Séance page's layout class (grid, padding, max-width), which caused the oval shape. I renamed it to `seance-cta`, a solid outline pill matching the other two buttons.
+
+**3 and 4. Glyph placement.** A new `glyphSide()` in `match.ts` checks the OCR word boxes. It puts the glyph above the matched box only when that space is free; otherwise it goes in the right or left margin of the matched line. Tests cover both cases you reported:
+- "2 Adults" (with "Travelers" above it) now gets its glyph beside it.
+- The strip claim (with "100% Customized Trip" above it) gets its glyph in the right margin.
+- The entrance and drift animations move sideways for glyphs placed beside a box.
+
+The small text label chip still sits above each marker. I didn't move it because you only mentioned the glyph.

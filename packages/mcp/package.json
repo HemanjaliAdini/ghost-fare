@@ -1,0 +1,24 @@
+{
+  "name": "@ghost-fare/mcp",
+  "version": "0.0.1",
+  "description": "Ghost Audit MCP server: assess, diff, extract and draft messages for travel quotes",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "bin": {
+    "ghost-audit-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@ghost-fare/engine": "*",
+    "@ghost-fare/extract": "*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@napi-rs/canvas": "^1.2.1",
+    "pdfjs-dist": "^4.4.168",
+    "zod": "*"
+  }
+}

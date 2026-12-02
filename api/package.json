@@ -1,0 +1,7 @@
+{
+  "name": "@ghost-fare/api",
+  "version": "0.0.1",
+  "description": "Vercel serverless functions for Ghost Fare",
+  "type": "module",
+  "private": true
+}

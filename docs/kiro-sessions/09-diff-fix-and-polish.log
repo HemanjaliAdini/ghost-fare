@@ -1,0 +1,118 @@
+I'll start by reading the steering files and the ghost-scan spec.
+[tool] Finding .kiro/**/* in Ghost-Fare
+[tool] Generating codebase overview
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading requirements.md:1, design.md:1, tasks.md:1, diff.ts:1
+[tool] status: Completed
+Part 1 first: I'll make alignment two-phase.
+[tool] Editing diff.ts
+[tool] Editing diff.ts
+[tool] Reading diff.test.ts:1-80, properties.test.ts:1-40
+[tool] Searching for '[Ll]eisure' in Ghost-Fare
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Fixtures match the report (A: Day 6 leisure; B: Day 3 and Day 6). Adding tests: a real-fixture case and a property test.
+[tool] Running: tail -30 packages/engine/test/diff.test.ts; sed -n 90,100p fixtures/quote-b.json; sed -n 140,146p fixtures/quote-a.json; grep -n "golden\|fixtures" packages/engine/test/*.ts | head -5
+[tool] status: Completed
+[tool] Running: cat >> packages/engine/test/diff.test.ts <<'EOF' // ── Same-day pairing before cross-day moves ─────────────────────────────...
+[tool] status: Completed
+Engine passes. Now the real fixtures through the web layer, and the web code for Part 2.
+[tool] Running: ls -R apps/web | grep -v node_modules | head -50; wc -l apps/web/src/*.ts apps/web/src/lib/*.ts apps/web/*.html apps/web/src/*.css 2>/dev/null; cat apps/web/index.html; sed -n 1,60p apps/w...
+[tool] Reading main.ts:1
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading model.ts:1, dom.ts:1, styles.css:1
+[tool] status: Completed
+[tool] Running: cat apps/web/package.json; sed -n 1,40p apps/web/src/lib/match.ts; cat apps/web/vite.config.ts vitest.config.ts; cat > /tmp/g.test.ts <<'EOF' import { readFileSync } from 'node:fs'; import...
+[tool] status: Completed
+[tool] Running: npm test 2>&1 | tail -40; sed -n 150,238p apps/web/src/lib/seance.ts
+[tool] status: Completed
+Existing tests pass. I'll add a real-fixture regression test for the diff bug, then build the web layer.
+[tool] Running: python3 - <<'EOF' p='apps/web/test/seance.test.ts' s=open(p).read() marker=" it('Day 4 is the checkout day in Quote B', () => {" add=""" it('Day 6 leisure is unchanged; Day 3 leisure is ne...
+[tool] status: Completed
+Part 1 is done. For Part 2, I'll put the pure logic in a testable module first (groups, tones, claim detection, summon order).
+[tool] Creating haunt.ts
+[tool] Creating motion.ts
+[tool] Creating haunt.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Now dom.ts (icon size), then main.ts edits.
+[tool] Running: python3 - <<'EOF' p='apps/web/src/lib/dom.ts' s=open(p).read() s=s.replace("export function ghostIcon(): SVGElement {","export function ghostIcon(size = 14): SVGElement {") s=s.replace("sv...
+[tool] status: Completed
+[tool] Running: python3 - <<'EOF' p='apps/web/src/main.ts' s=open(p).read() def rep(old,new,count=1): global s assert old in s, old[:60] s=s.replace(old,new,count) # imports rep("import { buildSeance...
+[tool] status: Completed
+Now the scan layout, markers and state refresh.
+[tool] Running: python3 - <<'EOF' p='apps/web/src/main.ts' s=open(p).read() def rep(old,new,count=1): global s assert old in s, old[:70] s=s.replace(old,new,count) rep(""" h( 'a', ...
+[tool] status: Completed
+Now the panel label, header counter, ledger, and index.
+[tool] Running: python3 - <<'EOF' p='apps/web/src/main.ts' s=open(p).read() def rep(old,new,count=1): global s assert old in s, old[:70] s=s.replace(old,new,count) rep("h('h2', { id: 'ghost-h', tabind...
+[tool] status: Completed
+Types are clean. Now the landing page.
+[tool] Running: python3 - <<'EOF' p='apps/web/src/main.ts' s=open(p).read() def rep(old,new,count=1): global s assert old in s, old[:70] s=s.replace(old,new,count) rep(""" message ? h('p', { clas...
+[tool] status: Completed
+[tool] Running: python3 - <<'EOF' p='apps/web/src/main.ts' s=open(p).read() def rep(old,new): global s assert old in s, old[:70] s=s.replace(old,new,1) rep("const y0 = Math.max(0, top - 90);\n const...
+[tool] status: Completed
+Now the CSS: markers, ledger, index, landing strip, and the motion rules.
+[tool] Running: python3 - <<'EOF' p='apps/web/src/styles.css' s=open(p).read() a=s.index("/* Pages and ghosts */") b=s.index("@media (prefers-reduced-motion: reduce)") new = r'''/* Pages and ghosts */ .pa...
+[tool] status: Completed
+[tool] Running: cat >> apps/web/src/styles.css <<'EOF' .mark.claim .glyph { bottom: calc(100% + 40px); } EOF cat package.json | grep -A12 '"scripts"'; npm test 2>&1 | tail -22; npm run typecheck 2>&1 | ta...
+[tool] status: Completed
+Everything passes. I'll try a real browser check with the system Chrome, if there is one.
+[tool] Running: ls "/Applications/Google Chrome.app/Contents/MacOS/" 2>&1 | head -2; which chromium google-chrome 2>&1 | head; (cd apps/web && nohup npx vite preview --port 4173 > /tmp/preview.log 2>&1 &)...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; mkdir -p /tmp/shots; "$C" --headless=new --disable-gpu --hide-scrollbars --window-size=1100,1000 --virtual-time-budget=600...
+[tool] status: Completed
+[tool] Running: ls -la /tmp/shots
+[tool] status: Completed
+[tool] Reading image /tmp/shots/landing.png, /tmp/shots/scan.png, /tmp/shots/m-landing.png
+[tool] status: Completed
+The scan view renders well: the claim has its crack and underline, the ledger shows chips, and the index is grouped. The landing page is blank in both screenshots, so I'll check the route function.
+[tool] Running: grep -n "async function route" -A8 apps/web/src/main.ts; grep -n "renderLanding" apps/web/src/main.ts; git diff --stat -- apps/web/src/main.ts | tail -2; git show HEAD:apps/web/src/main.ts...
+[tool] status: Completed
+The landing branch calls `route()` again instead of `renderLanding()`. That recurses until it overflows, which leaves the page blank. I'll fix it and re-shoot.
+[tool] Running: sed -i '1047s/.*/ else renderLanding();/' apps/web/src/main.ts && sed -n 1043,1048p apps/web/src/main.ts && npm run build 2>&1 | tail -3 C="/Applications/Google Chrome.app/Contents/MacOS/G...
+[tool] status: Completed
+BSD sed failed, so the fix wasn't applied. I'll use the edit tool.
+[tool] Editing main.ts
+[tool] status: Completed
+[tool] Running: npm run build 2>&1 | tail -2 C="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" "$C" --headless=new --disable-gpu --hide-scrollbars --window-size=1100,1100 --virtual-time-bud...
+[tool] status: Completed
+[tool] Reading image /tmp/shots/landing.png, /tmp/shots/m-landing.png
+[tool] status: Completed
+[tool] Running: python3 - <<'EOF' p='apps/web/src/styles.css' s=open(p).read() s=s.replace(".crop .chip { max-width: 90%; }",".crop .chip { max-width: min(220px, 62vw); }") open(p,'w').write(s) EOF npm ru...
+[tool] status: Completed
+[tool] Running: python3 - <<'EOF' p='apps/web/src/styles.css' s=open(p).read() s=s.replace("max-width: min(260px, 78vw);","max-width: min(260px, 60vw);") open(p,'w').write(s) EOF npm run build 2>&1 | tail...
+[tool] status: Completed
+The diff fix and the haunted-ledger UI are both in. `npm test` passes (189 tests), and `npm run typecheck` and `npm run build` are clean. I checked the layout in headless Chrome. I did not click through answering, banishing or the candle moment, and I did not hear a screen reader read anything out.
+
+## Part 1: diff
+- **What changed:** `diffQuotes` in `packages/engine/src/diff.ts` now pairs identical or near-identical items on the same day first (similarity ≥ 0.9). It then looks across days for moves, as before.
+- **Result on the real quotes:** A Day 6 leisure is unchanged and B Day 3 leisure is `new`. "Day 3 becomes a free leisure day." still appears in the summary.
+- **Golden values:** 632500 paise, the vanished Hotel → Station car, and Tokyo City Tour Day 2 → Day 4 all hold.
+- **Tests added:** a property test (an identical item on the same day is never moved, new, removed or changed), a unit test, and a real-fixture test in `seance.test.ts`.
+
+## Part 2: apps/web
+- **a) Summoning:** ghosts appear about 120ms apart, with the "No hidden costs" claim first. The header counter ticks up as each one appears. The claim gets a teal wavy underline and a crack through its wording. Its ghost says "This quote says no hidden costs. N ghosts disagree." (N is every other ghost on the quote, so it doesn't drop as ghosts are banished.)
+- **b) Markers:** each marker has a glowing outline around the matched word boxes and a bobbing ghost glyph above it. Unpriced costs glow amber. Conditions and claims glow teal. Every marker keeps a text label and is a keyboard-focusable button.
+- **c) Ghost index:** ghosts are grouped as "Costs not priced", "Conditions that can cost you" and "Claims vs fine print". Clicking an entry scrolls to the marker and opens its panel.
+- **d) True total ledger:** the top line is the headline price, shown struck through as a reference. Below it is "Your true solo total: Pending", then "X ghosts stand between you and it" with one chip per unknown component. Clicking a chip opens that ghost. If no ghost covers the component (TCS in the samples), it opens the manual field. The manual inputs now sit in a collapsed "Enter answers yourself" section. Answered lines count up in amber, and the number is always the exact engine amount.
+- **e) Banish and reveal:** the ghost glyph dissolves upward and the marker becomes a faint "✓ Banished". When the total completes, it appears with a candle glow. The total itself never counts up, so no intermediate value shows.
+- **f) Landing:** a cropped strip of the redacted Quote A sample shows the "No hidden costs" wording with a ghost drifting off it, above the buttons. The one-line pitch and three cards (Ghost Scan, Quote Séance, Ask & Banish) are there.
+- **g) Séance:** the vanished-item drift is slightly softer.
+- **Other rules:** `prefers-reduced-motion` turns every effect into an instant state change. I added no dependencies. The new logic is in `lib/haunt.ts` (with `haunt.test.ts`) and `lib/motion.ts`.
+
+## Bug I fixed on the way
+`route()` in `main.ts` called itself on the landing route instead of `renderLanding()`. That recursed until it overflowed and left the landing page blank. I fixed it.
+
+## What I checked
+- **Layout at 360px:** there is no horizontal overflow on landing, the Quote A scan or the séance. I measured this in a 360px iframe, because headless Chrome won't go below its minimum window width.
+- **Console errors:** none on any of the four routes.
+
+## Not done
+- The manual keyboard pass is still open (task T31 stays unchecked).
+- The ghost-to-component links came out of this data. In the samples TCS has no ghost, so its chip opens the manual field instead of a ghost panel.

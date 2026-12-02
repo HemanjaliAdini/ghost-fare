@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ghost-audit",
+  "version": "0.1.0",
+  "description": "Audit a travel package quote: find the costs and conditions with no confirmed price, and get the true solo total or a pending total with the missing items.",
+  "author": { "name": "Ghost Fare" },
+  "keywords": ["travel quote", "hidden costs", "itinerary", "package tour", "quote audit"],
+  "license": "MIT"
+}

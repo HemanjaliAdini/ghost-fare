@@ -1,0 +1,7 @@
+{
+  "name": "@ghost-fare/golden-tests",
+  "version": "0.0.1",
+  "description": "Golden acceptance tests for Ghost Fare: G1-G11 and Quote Séance diff",
+  "type": "module",
+  "private": true
+}

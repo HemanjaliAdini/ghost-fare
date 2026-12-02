@@ -1,0 +1,76 @@
+[tool] Reading listing Ghost-Fare, listing ghost-scan
+[tool] status: Completed
+[tool] Reading tasks.md:1, design.md:1, listing web, package.json:1, tsconfig.json:1, vitest.config.ts:1, tsconfig.json:1, package.json:1, 08-seance-ui.log:1
+[tool] status: Completed
+[tool] Reading main.ts:1, model.ts:1, dom.ts:1, index.html:1, web.test.ts:1
+[tool] Getting symbols in diff.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading diff.ts:1-60, diff.ts:181-305, styles.css:1, package.json:1, tsconfig.json:1, package.json:1, tsconfig.json:1
+[tool] Running: npm run typecheck 2>&1 | head -50; ls api; ls node_modules/@types node_modules/@vercel 2>&1 | head; git status --short | head
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: ls -la node_modules/@ghost-fare 2>&1; ls packages/*/ ; cat packages/extract/package.json packages/golden-tests/package.json; ls scripts; grep -n "import.meta" -r scripts vitest.config.ts a...
+[tool] status: Completed
+[tool] Running: npm i -D @types/node @vercel/node 2>&1 | tail -5; ls node_modules/.bin | grep -E "^(tsx|vite|tsc)$"; cat > /tmp/d.test.ts <<'EOF' import { it } from 'vitest'; import { readFileSync } from ...
+[tool] status: Completed
+[tool] Running: node -e " for (const q of ['a','b']){const j=require('./fixtures/quote-'+q+'.json');console.log(q,j.header);for(const i of j.itinerary)console.log(i.day,i.type,i.text.slice(0,90))}"
+[tool] status: Completed
+[tool] Running: grep -n "^import\|from '" api/extract.ts scripts/*.ts | head -30; grep -n "ExtractionResultShape" -A25 packages/engine/src/rules.ts | head -50; grep -n "export function formatINR" -A12 pac...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare cat > tsconfig.json <<'EOF' { "files": [], "references": [ { "path": "./packages/engine" }, { "path": "./packages/extract" }, { "path": "./api" }...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare sed -i '' 's/^function isTermsSentence/export function isTermsSentence/' packages/engine/src/diff.ts sed -i '' "s#export { diffQuotes, parseHeadlinePais...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare sed -n 44,62p packages/engine/src/rules.ts; ls apps/web/public/samples 2>/dev/null | head
+[tool] status: Completed
+Now the pure logic modules.
+[tool] Creating route.ts
+[tool] Creating seance.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare python3 - <<'EOF' p='apps/web/src/lib/seance.ts' s=open(p).read() s=s.replace(" if (leisure(d) && hadLeisure(d.day)) continue;\n if (leisure(d)) continu...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare python3 - <<'EOF' p='apps/web/src/main.ts' s=open(p).read() s=s.replace("""import { h, fill, add, ghostIcon } from './lib/dom.js'; ""","""import { h, fi...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare cat >> apps/web/src/styles.css <<'EOF' /* Quote Séance */ .btn.seance { border-style: dashed; border-color: var(--ghost); color: var(--ghost); backgrou...
+[tool] status: Completed
+[tool] Creating seance.test.ts
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run apps/web 2>&1 | grep -v "^$" | head -60
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare python3 - <<'EOF' p='apps/web/test/seance.test.ts' s=open(p).read() s=s.replace(" const count = (q: QuoteIn): number => s.timeline.length && q.itinerary...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare cat >> README.md <<'EOF' - `@types/node` (dev): Node types for `api/`, `scripts/` and `vitest.config.ts` so `npm run typecheck` passes. - `@vercel/node`...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare head -n -5 README.md > /tmp/r && cp /tmp/r README.md; tail -9 README.md
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; grep -c "vercel/node" README.md; grep -c "Deep links" README.md
+[tool] status: Completed
+Quote Séance (T30) is built and ticked in `tasks.md`. `npm test` passes (181 tests), and `npm run typecheck` and `npm run build` both pass. I haven't opened the app in a browser, so the 360px and keyboard check is still open under T31.
+
+**What the Séance shows**
+- **Entry:** A third landing button, "Hold a séance: compare Quote A and Quote B". `#scan=a`, `#scan=b` and `#seance` open their views directly, and the landing buttons use the same routes. It runs on the cached fixtures only, so there are no API calls.
+- **Headline:** "Quote B is ₹6,325 per person cheaper. Here is what vanished." The amount is the engine's `diffQuotes` difference (632500 paise). It flips to "dearer" if the quotes are swapped, and no saving is shown if a headline price is missing.
+- **Headline note:** I added a line under the headline saying both prices are for two adults sharing, so the gap is not your solo price. This follows pricing rule 3.
+- **Timeline:** Each day shows Quote A and Quote B side by side, stacking below 720px.
+  - Vanished: faded, struck through, labelled Vanished.
+  - Moved: labelled Moved, with a dotted "Day 2 → Day 4" text.
+  - Changed: shows old → new.
+  - Unchanged: dimmed.
+- **Summary card:** Built from the diff. It reads "You save ₹6,325 each. You lose the private car to the station on Day 4, and the Tokyo City Tour moves onto your checkout day. Day 3 becomes a free leisure day." Day 4 counts as a checkout day because Quote B lists a second hotel that day, or a check-out line.
+- **Ask about this:** The button adds one question per vanished or moved item to the Ask-the-agency message. Those questions also appear in the Quote A and Quote B scan views.
+- **Motion:** The "drifting" animation on vanished items is covered by the existing `prefers-reduced-motion` rule.
+
+**Differences from your brief**
+- The summary says "the Tokyo City Tour", not "the city tour". The wording comes from the item text, not a hardcoded string.
+- Beyond what you listed, the card also notes that the Mt Fuji tour moves from Day 3 to Day 2 and that Quote B adds a Comfort Hotel Osaka line on Day 7. That is what the engine's diff reports.
+
+**Typecheck fix**
+- The root `tsconfig.json` had no file list, so it compiled the whole repo under Node settings. That caused the `import.meta` errors and the missing module types.
+- It now only lists project references. The shared options moved to `tsconfig.base.json`, and `typecheck` also checks `tsconfig.node.json` and the web app.
+- I added `api/tsconfig.json`, which tasks T15 and T17 claimed existed but didn't.
+- I installed `@types/node` and `@vercel/node` as dev dependencies. The README already had their one-line reasons.
+- The engine now exports `isTermsSentence`, so the timeline hides the same terms-and-conditions text the diff ignores.
+
+The new logic is in `apps/web/src/lib/seance.ts` and `route.ts`, with tests in `apps/web/test/seance.test.ts`. They check the summary against the golden values, the deep-link routing, and that the shown amount is exactly the engine's paise value.

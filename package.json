@@ -1,0 +1,34 @@
+{
+  "name": "ghost-fare",
+  "version": "0.0.1",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "api/*"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --build && tsc -p tsconfig.node.json && tsc -p apps/web/tsconfig.json",
+    "dev": "npm run dev -w @ghost-fare/web",
+    "build": "tsc --build && npm run build -w @ghost-fare/web",
+    "preview": "npm run preview -w @ghost-fare/web",
+    "build:samples": "node scripts/build-sample-pages.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@vercel/node": "^34.0.0",
+    "@vitest/coverage-v8": "^1.6.0",
+    "fast-check": "^3.19.0",
+    "typescript": "^5.4.5",
+    "vitest": "^1.6.0"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "dotenv": "^18.0.10",
+    "tesseract.js": "^7.0.0",
+    "vite": "^8.4.0",
+    "zod": "^4.6.7"
+  }
+}

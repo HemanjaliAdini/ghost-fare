@@ -1,0 +1,64 @@
+[tool] Reading listing Ghost-Fare, ghost-fare.json:1, build-sample-pages.ts:1
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; cat package.json apps/web/package.json apps/web/index.html; find apps/web/src apps/web/test apps/web/public -not -name '*.png' | head -50; wc -l apps/w...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; python3 - <<'E' import json p='.kiro/agents/ghost-fare.json' d=json.load(open(p)) d['allowedTools']=["read","grep","glob","code","write","shell"] d['to...
+[tool] status: Completed
+[tool] Reading main.ts:241-370
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; grep -n -B2 -A10 "Shared-room price" fixtures/quote-a.json | head -40; python3 - <<'E' import json w=json.load(open('apps/web/public/samples/quote-a/wo...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; grep -n -i "shared.room" fixtures/quote-a.json apps/web/src/lib/model.ts | head; grep -n -i -B3 -A3 '"2 Adults' fixtures/quote-a.json | head -30
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; grep -n -A3 '"category": "occupancy"' fixtures/quote-a.json; sed -n 160,185p apps/web/src/main.ts; sed -n 60,110p apps/web/src/lib/model.ts; grep -n "p...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; sed -n 120,200p apps/web/src/lib/model.ts; cat > /tmp/p.test.ts <<'E' import {readFileSync} from 'node:fs';import {it} from 'vitest'; import {newSessio...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; python3 - <<'E' import json w=json.load(open('apps/web/public/samples/quote-a/words.json')) p=w[0] for i,x in enumerate(p['words']): if x['t'].lower()....
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; python3 - <<'E' p='apps/web/src/lib/match.ts' s=open(p).read() s=s.replace(""" const want = tokens(text).slice(0, MAX_TOKENS); """,""" let want = token...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; sed -i "s/import { findPlacement, type PageWords/import { findPlacement, unplacedByPage, type PageWords/" apps/web/src/main.ts; ls "/Applications" | gr...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; sed -i '' "s/import { findPlacement, type PageWords/import { findPlacement, unplacedByPage, type PageWords/" apps/web/src/main.ts; grep -n "unplacedByP...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; cat apps/web/vite.config.ts; cat > apps/web/public/favicon.svg <<'E' <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" heigh...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; python3 - <<'E' p='scripts/build-sample-pages.ts' s=open(p).read() old=s[s.index(" // Word boxes for the UI"):s.index(" writeFileSync(join(job.out, 'w...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; python3 - <<'E' p='scripts/build-sample-pages.ts' s=open(p).read() s=s.replace("const kept = p.ws.filter((w) => w.confidence > 30 &&","// Symbol-only w...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; python3 - <<'E' import json,re for q in 'ab': w=json.load(open(f'apps/web/public/samples/quote-{q}/words.json')) print(q,[ (len(p['words']),len(p['reda...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; sed -i '' "s#import { findPlacement, type PageWords } from '../src/lib/match.js';#import { findPlacement, unplacedByPage, type PageWords, type Placemen...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; npm run build 2>&1 | tail -8; grep -n "sample\|Quote A" apps/web/src/main.ts | head -12
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web; cat > dist/probe.html <<'E' <!doctype html><body><iframe id=f src="/" style="width:360px;height:700px;border:0"></iframe><script> const f=docu...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; curl -s -o /dev/null -w "%{http_code} %{content_type}\n" localhost:4173/favicon.svg; pkill -f "vite preview"; rm apps/web/dist/probe.html; git status -...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; timeout 120 kiro-cli chat --no-interactive --agent ghost-fare --trust-tools=read,write,shell,grep,glob,code "Create the file docs/agent-probe.txt conta...
+[tool] status: Completed
+Agent write and shell now work. I'll remove the probe file, then do the final runs.
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; rm docs/agent-probe.txt; npm run build:samples 2>&1 | grep -E "Fatal|guard" ; npm test 2>&1 | grep -E "Tests|Test Files|FAIL"; npm run build 2>&1 | tai...
+[tool] status: Completed
+All five fixes are in. `npm run build:samples`, `npm test` (162 tests passed) and `npm run build` all ran clean at the end.
+
+1. **Redaction leak** (`scripts/build-sample-pages.ts`):
+   - Any word that overlaps a redaction block is dropped. Each page's boxes are saved in `words.json` as `redacted`.
+   - Words with no letter or digit are also dropped. These are OCR misreads of icons, and one of them (`@`) tripped the guard.
+   - The build-time guard throws on a leftover brand token, URL or domain, email or `@`, or a run of 10+ digits. It never prints or writes the offending text. The brand tokens stay in memory only.
+   - A new web test covers both `words.json` files. It checks for no `http`, `www`, `.com`, `@` or 10+ digits, no word overlapping a redacted box, and more than 100 words in each file.
+   - "WhatsApp" still appears in the OCR text on pages 4 and 6 of both quotes. It's a generic word outside any redaction block, so I left it.
+2. **360px width:** I added `overflow-x: clip` on `.page`. A headless Chrome run on Quote A measured `scrollWidth` 360 on the landing page and after loading the quote. I didn't see the 365 before the fix, so I can't confirm it was the chip that caused it.
+3. **Favicon:** I added `apps/web/public/favicon.svg` and linked it in `index.html`. The preview server serves it with a 200.
+4. **Pinning:**
+   - The old code already skipped a ghost that had a placement. The "Shared-room price" chip was a different ghost, "1 Double Bed", which was unplaced. OCR had dropped the leading "1", so the match scored 0.67 against the 0.7 threshold. All three occupancy ghosts share one label, so the two looked like duplicates.
+   - `match.ts` now ignores 1-character tokens when the wording has 3 or more tokens, so "1 Double Bed" gets placed.
+   - A new `unplacedByPage()` decides which ghosts get a "not found" pin, and a ghost with a placement anywhere never gets one. It also clamps the page, so a ghost with an out-of-range page hint is no longer dropped.
+   - Pins now show the quoted wording, not just the label.
+   - Three new tests cover this: a property test, a check on both fixtures, and one for "1 Double Bed".
+5. **Agent:** `ghost-fare.json` now lists `write` and `shell` in `allowedTools`. It has write path rules and shell rules for npm scripts, `node scripts/*`, `npx tsc` and `npx vitest`. `rm -rf`, `git push` and `git reset --hard` are denied, and writes to `.env*`, `.kiro/hooks` and `.kiro/agents` are denied. The three hooks are unchanged. I ran `kiro-cli chat --agent ghost-fare --trust-tools=read,write,shell,grep,glob,code` non-interactively. It created a file and ran `npm run typecheck` without a permission denial, and I deleted the test file afterwards.
+
+`npm run typecheck` fails: it can't find `@vercel/node` and `@types/node`, and has other errors (it also reports `import.meta` errors in `scripts/*.ts` and `vitest.config.ts`). This is separate from these fixes, and I didn't change it.

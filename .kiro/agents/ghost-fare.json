@@ -1,0 +1,92 @@
+{
+  "name": "ghost-fare",
+  "description": "Ghost Fare development agent: audit quotes, implement extraction backend, enforce pricing rules.",
+  "tools": [
+    "read",
+    "write",
+    "shell",
+    "grep",
+    "glob",
+    "code",
+    "subagent"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "code",
+    "write",
+    "shell"
+  ],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": [
+        "README.md",
+        "apps/**",
+        "packages/**",
+        "scripts/**",
+        "fixtures/**",
+        "api/**",
+        "docs/**",
+        "tests/**",
+        "vitest.config.ts",
+        ".kiro/specs/**"
+      ],
+      "deniedPaths": [
+        ".env*",
+        ".kiro/hooks/**",
+        ".kiro/agents/**"
+      ]
+    },
+    "shell": {
+      "allowedCommands": [
+        "npm test",
+        "npm test .*",
+        "npm run [a-z:_-]+( .*)?",
+        "npm install( .*)?",
+        "node scripts/.*",
+        "npx tsc( .*)?",
+        "npx vitest( .*)?",
+        "git status.*",
+        "git diff.*"
+      ],
+      "deniedCommands": [
+        "rm -rf .*",
+        "git push.*",
+        "git reset --hard.*"
+      ],
+      "autoAllowReadonly": true
+    }
+  },
+  "hooks": [
+    {
+      "name": "test-on-save",
+      "trigger": "postToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/test-on-save.sh"
+      },
+      "timeout": 120
+    },
+    {
+      "name": "block-api-keys",
+      "trigger": "preToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/block-api-keys.sh"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "update-readme",
+      "trigger": "userPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "bash .kiro/hooks/update-readme.sh"
+      },
+      "timeout": 30
+    }
+  ]
+}

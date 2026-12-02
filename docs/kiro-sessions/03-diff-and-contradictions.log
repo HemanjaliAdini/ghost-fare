@@ -1,0 +1,125 @@
+[tool] Creating task list: Ghost Fare continuation: fix diff direction bug, fix G4/G...
+[tool] status: Completed
+[tool] Reading listing Ghost-Fare, 02-extraction-backend.log:1
+[tool] status: Completed
+The session was throttled mid-read. I have enough context from the directory listing. Let me read the key files now.
+[tool] Reading 02-extraction-backend.log:1, tasks.md:1, design.md:1
+[tool] status: Completed
+Good. Now let me read the remaining critical files:
+[tool] Reading diff.ts:1, rules.ts:1, diff.test.ts:1, rules.test.ts:1
+[tool] status: Completed
+[tool] Reading golden.test.ts:1, prompt.ts:1, types.ts:1
+[tool] status: Completed
+[tool] Reading quote-a.json:1, build-fixtures.ts:1, merge.ts:1
+[tool] status: Completed
+Now I have a thorough understanding of the state. Let me run the test suite to see exactly what's failing:
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npm test 2>&1
+[tool] status: Completed
+Clear picture. Three issues to fix:
+
+1. **Diff direction bug**: Day 4 `Shinkansen pickup (Hotel → Station)` is NOT showing as removed — it's matching `Shinkansen pickup (Station → Hotel)` from quote-b (similarity ~85%). Both items exist in quote-a but only `Station → Hotel` is in quote-b. The diff must not match `A→B` to `B→A`.
+
+2. **G4 miss**: `ruleNoHiddenCosts` looks at `header.headline` and priced line labels, but the fixture's headline is `"₹1,36,654 /person"` — no "Transparent Pricing" text. The marketing claim lives in the actual quote document but wasn't captured in `ExtractionResult`. Need to add a `marketingClaims` field to extraction + fixture, and update the rule.
+
+3. **G9 miss**: Check-out time discrepancy isn't captured. Need structured `checkInTime`/`checkOutTime` fields in terms.
+
+Let me tackle all three:
+[tool] Reading quote-b.json:1
+[tool] status: Completed
+Now I understand everything precisely. Let me plan the fixes:
+
+**Fix 1 (Diff direction bug):** In quote-a Day 4, there are TWO items:
+- `"Shinkansen pickup (Hotel → Station) | Private(...)"` 
+- `"Shinkansen pickup (Station → Hotel) | Private(...)"`
+
+In quote-b Day 4, there is only ONE:
+- `"Shinkansen pickup (Station → Hotel) | Private(...)"`
+
+The diff sees `Hotel→Station` and `Station→Hotel` as 85%+ similar and matches them, leaving nothing removed. The fix: extract directional arrows from text and treat `A→B` vs `B→A` as a direction mismatch that reduces similarity to 0 (regardless of lexical similarity).
+
+**Fix 2 (G4):** `ruleNoHiddenCosts` currently only looks at `header.headline` and priced line labels. The marketing claim "Transparent Pricing / No hidden costs" is in the quote but was captured in the AI `candidateGhosts` as source text — but NOT in any field the rule checks. Solution: add a `marketingClaims` field to `ExtractionResultShape` (optional, so existing fixtures still work), and update the rule to also check it. Then update the fixture by patching it to add this field (from the AI ghost `sourceText` already in the fixture — we can derive it without re-running Gemini, since the ghost IS in the fixture but as a `contradiction` ghost that the fixture doesn't have).
+
+Wait — looking at the fixture again: the `candidateGhosts` in quote-a has NO `contradiction` category ghost for "No hidden costs". The AI didn't flag it. The `ruleNoHiddenCosts` tries to find "Transparent Pricing" or "No hidden costs" text in `header.headline` or priced line labels/amounts — but those contain `"₹1,36,654 /person"` as the headline, not the marketing text.
+
+The real fix: add a `marketingClaims: string[]` field to `ExtractionResultShape` and to the extraction schema. Update the fixture to include the marketing claims by re-running Gemini, OR patch the fixture manually with the text that IS in the quote (we know it says "Transparent Pricing: No hidden costs"). But the instructions say "do not hand-edit fixtures to pass" — so we must re-run Gemini.
+
+Actually, re-reading the instructions more carefully: *"add marketing claim and check-in/out extraction fields"* and *"Rebuild fixtures with real Gemini model"* — task 5 says rebuild. So the approach is:
+1. Add `marketingClaims` and `checkInTime`/`checkOutTime` to the extraction schema + types
+2. Update the system prompt to extract those fields
+3. Rebuild fixtures with Gemini 
+4. Update deterministic rules to use these fields
+
+**Fix 3 (G9):** Similarly, add `standardCheckInTime` / `standardCheckOutTime` to terms extraction, and an itinerary-level checkout time field, then add a deterministic rule `ruleCheckOutTime` that fires when they differ.
+
+Let me now implement all fixes:
+[tool] Completing #1
+[tool] status: Completed
+Now let me fix the diff direction bug first — this is purely in `diff.ts`:
+[tool] Editing diff.ts
+[tool] status: Completed
+Now update `alignItems` to use `directionAwareSimilarity` instead of `similarity`:
+[tool] Editing diff.ts
+[tool] status: Completed
+Now add the property test for direction to `diff.test.ts`. First let me add it to the existing test file, and also add a unit test for the direction extraction:
+[tool] Editing diff.test.ts
+[tool] status: Completed
+Now add direction-aware tests before the GOLDEN CASE section:
+[tool] Editing diff.test.ts
+[tool] status: Completed
+[tool] Editing diff.test.ts
+[tool] status: Completed
+[tool] Completing #2, #3
+[tool] status: Completed
+Now fix G4 and G9. The strategy:
+
+1. Add `marketingClaims: string[]` to `ExtractionResultShape` in `rules.ts` and to `Terms` in `types.ts`
+2. Update the extraction `Terms` interface to include `standardCheckOutTime` and `standardCheckInTime`
+3. Update `EXTRACTION_SCHEMA` in `prompt.ts` to include these fields
+4. Update `ruleNoHiddenCosts` to look at `marketingClaims` 
+5. Add a new `ruleCheckOutTime` rule
+6. Export and add new rule to `applyRules`
+7. Rebuild fixtures
+
+Let's start with the types:
+[tool] Editing types.ts
+[tool] status: Completed
+[tool] Editing types.ts
+[tool] status: Completed
+[tool] Editing types.ts
+[tool] status: Completed
+Now update `ExtractionResultShape` in `rules.ts` to include the new fields (optional so old fixtures work):
+[tool] Editing rules.ts
+[tool] status: Completed
+Now update `ruleNoHiddenCosts` to also check `marketingClaims`:
+[tool] Editing rules.ts
+[tool] status: Completed
+Now add the `ruleCheckOutTime` rule and add both to `applyRules`:
+[tool] Editing rules.ts
+[tool] status: Completed
+Now update the extraction schema in `prompt.ts` to include `marketingClaims`, `standardCheckInTime`, and `standardCheckOutTime`:
+[tool] Editing prompt.ts
+[tool] status: Completed
+Now update the system prompt to tell the model to extract these new fields:
+[tool] Editing prompt.ts
+[tool] status: Completed
+Now update the `schema.ts` Zod schema to include the new fields:
+[tool] Reading schema.ts:1
+[tool] status: Completed
+[tool] Editing schema.ts
+[tool] status: Completed
+[tool] Editing schema.ts
+[tool] status: Completed
+Now update `merge.ts` to pass through `marketingClaims` and the new terms fields:
+[tool] Reading merge.ts:101-160
+[tool] status: Completed
+[tool] Editing merge.ts
+[tool] status: Completed
+Now update the merge test to include the new fields:
+[tool] Reading merge.test.ts:1
+[tool] status: Completed
+[tool] Editing merge.test.ts
+[tool] status: Completed
+Now add tests for the new fields to merge.test.ts:
+[tool] Editing merge.test.ts
+[tool] status: Completed
+Error: Internal error (code -32603): Encountered an error in the response stream: The request was throttled by the service (request_id: 93bbe929-cb55-4285-974a-d732acc34880)

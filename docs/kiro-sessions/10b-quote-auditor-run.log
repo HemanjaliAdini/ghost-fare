@@ -1,0 +1,37 @@
+# Kiro session 10b: quote-auditor run on fixtures/quote-a.json
+# Date: 2026-12-02T05:17:50Z
+# Command: kiro-cli chat --agent quote-auditor --no-interactive --trust-workspace "Audit fixtures/quote-a.json"
+# GEMINI_API_KEY was not used (extract_quote not called). Output below is unedited apart from stripped terminal colour codes.
+
+[tool] Running: @ghost-audit/assess_quote
+[tool] Running: @ghost-audit/draft_agency_message
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating quote-a-audit.md
+[tool] status: Completed
+audits/quote-a-audit.md
+23 ghosts found (16 open and price-affecting).
+The total is PENDING. Land, GST, TCS, visa, airfare and train tickets are all unconfirmed.
+
+# Report written by the agent: audits/quote-a-audit.md (117 lines)
+# First lines of the report:
+# Audit: quote-a
+
+## Summary
+The solo total is PENDING. Six components have no confirmed amount, and 23 ghosts were found (16 open and price-affecting).
+
+## Total
+**PENDING.** The quote's headline, "₹1,36,654 / person", is priced for 2 adults sharing a double bed. It is not a solo price and is not shown here as a total.
+
+Missing components:
+- Land package (one adult, single room)
+- GST
+- TCS (recoverable when you file your income tax return)
+- Visa
+- International airfare
+- Train tickets
+
+## Components
+| Component | State |
+|---|---|
+| Land package (one adult, single room) | unknown |

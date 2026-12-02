@@ -1,0 +1,71 @@
+/**
+ * @ghost-fare/engine – public API
+ *
+ * Pure pricing engine: component states, ghost model, quote totals,
+ * and offer comparison. No I/O, no network.
+ */
+
+export type {
+  ComponentState,
+  AmountState,
+  IncludedState,
+  UnknownState,
+  ComponentKey,
+  QuoteComponent,
+  GhostCategory,
+  GhostStatus,
+  Ghost,
+  OccupancyInfo,
+  QuoteInput,
+  TotalResult,
+  CompleteTotal,
+  PendingTotal,
+  CompareResult,
+  ACheaper,
+  BCheaper,
+  Tie,
+  BreakEven,
+  NotComparable,
+} from './types.js';
+
+export { isAmount, isIncluded, isUnknown, componentPaise, resolveComponents } from './component.js';
+
+export { makeGhost, resolveGhost, resetGhostCounter } from './ghost.js';
+
+export { parsePaise, parsePaiseRaw, formatINR } from './money.js';
+
+export { buildTotal, applyConfirmedSoloRate } from './quote.js';
+
+export { compareOffers } from './compare.js';
+
+export {
+  applyRules,
+  ruleOccupancy,
+  ruleFlights,
+  ruleNoHiddenCosts,
+  ruleVisa,
+  ruleTaxTreatment,
+} from './rules.js';
+export type { ExtractionResultShape } from './rules.js';
+
+export { diffQuotes, parseHeadlinePaise, isTermsSentence } from './diff.js';
+export type { ChangeKind, DiffItem, QuoteDiff } from './diff.js';
+
+export {
+  CATEGORY_LABEL,
+  componentLabel,
+  componentFor,
+  buildGhosts,
+  buildComponents,
+  newSession,
+  answerGhost,
+  answerComponent,
+  computeTotal,
+  parseRupees,
+  openGhosts,
+  buildAskMessage,
+} from './session.js';
+export type { CandidateGhostIn, Extraction, UiGhost, Session, Answer } from './session.js';
+
+export { buildSeance, shortName, describeItem, isCheckoutDay, headlineFor } from './seance.js';
+export type { QuoteIn, Mark, TimelineEntry, TimelineDay, Summary, Seance } from './seance.js';

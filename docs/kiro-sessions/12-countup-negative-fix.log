@@ -1,0 +1,16 @@
+[tool] Reading motion.ts:1, listing steering
+[tool] Searching for 'motion' in web
+[tool] status: Completed
+[tool] status: Completed
+[tool] Finding apps/web/**/*.test.ts in Ghost-Fare
+[tool] Running: cat apps/web/vitest.config.ts vitest.config.ts 2>/dev/null; grep -n "environment" -r apps/web/*.ts apps/web/package.json; grep -n "formatINR" -A8 packages/engine/src/*.ts | head -30
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: python3 - <<'E' p='apps/web/src/lib/motion.ts' s=open(p).read() a=s.index('/**\n * Count an amount') b=s.index('/** Add a class') new='''/** * Progress and display amount for one count-up ...
+[tool] status: Completed
+Fixed in `apps/web/src/lib/motion.ts`. `npm test` (231 tests), `npm run typecheck` and `npm run build` all pass.
+
+- **Cause:** `countUp` took its start time from `performance.now()`. The first rAF timestamp can be earlier than that, so `t` went negative and `eased` produced paise like -1100.
+- **Fix:** The first rAF timestamp is now the start. A new pure helper, `countUpFrame`, clamps `t` to [0,1]. It rounds to whole rupees and keeps the paise between 0 and the target, so it is always a non-negative integer. A non-finite `t` becomes 1. The final text is still the exact engine amount.
+- **Tests:** The new `apps/web/test/motion.test.ts` covers a timestamp earlier than the start and one later than the end. It also checks that paise stay integer and in range over a sweep, and that `countUp` doesn't throw when the first frame is negative.
+- **Other helpers:** `pulse` is the only other helper in `motion.ts`. It uses a timeout and no progress maths, so it doesn't have this problem.
