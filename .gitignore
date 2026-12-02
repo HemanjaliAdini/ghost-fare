@@ -34,3 +34,5 @@ npm-debug.log*
 
 # api/ typecheck output (kept outside api/ so Vercel does not treat it as functions)
 .tsbuild/
+.vercel
+.env*
