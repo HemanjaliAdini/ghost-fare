@@ -34,4 +34,4 @@ One Vercel project serves the web app (`apps/web/dist`, built by the root `npm r
 
 Environment variables (Production):
 - `GEMINI_API_KEY`: the Gemini key. If it is missing, `/api/extract` returns `fallback: true` and the UI uses the sample.
-- `EXTRACT_DAILY_CAP`: most live extractions per UTC day (default `200`). Beyond it the API returns `fallback: true` with a friendly message. Also in place: 10 requests per minute per IP and a 4 MB body limit. The counters live in function memory, so they are per warm instance and approximate. Set a budget alert on the Gemini key as the hard limit.
+- `EXTRACT_DAILY_CAP`: most live extraction requests per UTC day (default `200`). One upload is sent as 2 to 3 batch requests of JPEG slices, each under 3.5 MB, and each batch counts once. Beyond it the API returns `fallback: true` with a friendly message. Also in place: 20 requests per minute per IP and a 4 MB body limit. The counters live in function memory, so they are per warm instance and approximate. Set a budget alert on the Gemini key as the hard limit.

@@ -2,12 +2,14 @@
  * api/extract.ts – Vercel serverless function for ghost extraction.
  *
  * POST /api/extract
- * Body: { slices: string[] }  (up to 12 base64-encoded JPEG/PNG slices)
+ * Body: { slices: string[] }  (up to 12 base64-encoded JPEG/PNG slices).
+ * The web app sends one upload as several requests (batches of JPEG
+ * slices, each body under 3.5 MB); it merges the batch results itself.
  *
  * Security:
  * - GEMINI_API_KEY read from process.env ONLY; never logged or returned
  * - Request body guard: ≤4 MB (Content-Length and actual payload size)
- * - Per-IP rate limit: 10 requests / minute (sliding window, in-process memory)
+ * - Per-IP rate limit: 20 requests / minute (one upload is several requests) (sliding window, in-process memory)
  * - Global daily cap: EXTRACT_DAILY_CAP requests per UTC day (default 200),
  *   in-process memory, so it is per warm instance and best-effort
  * - Missing key, cap reached or any failure: { fallback: true }
@@ -34,7 +36,14 @@ const DEFAULT_DAILY_CAP = 200;
 const CAP_MESSAGE =
   'The live demo has reached its daily limit. Showing the sample quote instead; try again tomorrow.';
 const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
-const RATE_LIMIT_MAX = 10;
+const RATE_LIMIT_MAX = 20;
+
+/** Image type from the first base64 characters, or null if not JPEG/PNG. */
+function sniffMime(b64: string): 'image/jpeg' | 'image/png' | null {
+  if (b64.startsWith('/9j/')) return 'image/jpeg';
+  if (b64.startsWith('iVBORw0KGgo')) return 'image/png';
+  return null;
+}
 
 // ── In-process rate limiter ───────────────────────────────────────────────────
 
@@ -126,6 +135,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(400).json({ error: 'slices must be strings' });
     return;
   }
+  const mimes = body.slices.map(sniffMime);
+  if (mimes.some((m) => m === null)) {
+    res.status(400).json({ error: 'slices must be base64 JPEG or PNG images' });
+    return;
+  }
   const payloadBytes = body.slices.reduce((n, x) => n + x.length, 0);
   if (payloadBytes > MAX_BODY_BYTES) {
     res.status(413).json({ error: 'Request body too large (max 4 MB)' });
@@ -148,7 +162,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const { extractFromSlices } = await getExtractModules();
-    const merged = await extractFromSlices(apiKey, body.slices);
+    const merged = await extractFromSlices(
+      apiKey,
+      body.slices.map((data, i) => ({ data, mimeType: mimes[i] ?? 'image/png' })),
+    );
     if (merged === null) {
       res.status(200).json({ fallback: true });
       return;

@@ -211,7 +211,7 @@ async function handleUpload(file: File, status: HTMLElement): Promise<void> {
     const loaded = await loadPages(file, say);
     const { slices, pageOfSlice } = sliceCanvases(loaded);
     say(`Reading ${slices.length} slice${slices.length === 1 ? '' : 's'}… this can take up to a minute.`);
-    const out = await postExtract(slices, pageOfSlice);
+    const out = await postExtract(slices, pageOfSlice, say);
     if (!out.ok) {
       await openSample(
         'a',

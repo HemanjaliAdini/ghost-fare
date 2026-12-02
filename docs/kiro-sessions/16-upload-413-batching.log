@@ -1,0 +1,39 @@
+[tool] Reading upload.ts:1, extract.ts:1, merge.ts:1, listing steering
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && ls packages/extract/src packages/extract/test* apps/web/src apps/web/src/lib apps/web/test* 2>&1 | head -60; cat packages/extract/src/index.ts packag...
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat packages/extract/src/gemini.ts; cat package.json
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat apps/web/package.json; cat packages/extract/package.json; ls fixtures fixtures/*|head -30; sed -n 1,40p packages/extract/test/merge.test.ts; sed ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat apps/web/tsconfig.json apps/web/vite.config.ts; grep -n "Extraction" apps/web/src/lib/model.ts | head; grep -rn "Extraction\b" packages/engine/sr...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && grep -rn "interface Extraction\b" -A 22 packages/engine/src | head -50; grep -n "slices\|sliceIndex" apps/web/test/web.test.ts | head
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && grep -rn "Extraction\b" packages/engine/src | head;
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -n 1,50p packages/engine/src/session.ts
+[tool] status: Completed
+[tool] Creating batch.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='apps/web/src/lib/batch.ts' s=open(p).read() s=s.replace(""" slices.forEach((s, i) => { const add""",""" for (let i = 0; i < slices...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='api/extract.ts' s=open(p).read() s=s.replace("Body: { slices: string[] } (up to 12 base64-encoded JPEG/PNG slices)","Body: { slice...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='README.md' s=open(p).read() s=s.replace("most live extractions per UTC day (default `200`)","most live extraction requests per UTC...
+[tool] status: Completed
+Live uploads now go to `/api/extract` in several small requests, so a tall 8-tile quote should no longer hit the 413. `npm test` (239 tests), `npm run typecheck` and `npm run build` all pass. I haven't tried a real PDF against the deployed site, so please re-test the live upload after you deploy.
+
+- **JPEG slices:** `sliceCanvases` in `apps/web/src/lib/upload.ts` now encodes the API slices as JPEG at quality 0.8, scaled down if wider than 1000 px. Slices are 825 px wide today, so no scaling happens yet. The tiles are filled white first, because JPEG turns transparent areas black. The full-quality PNG canvases are still used for display and OCR.
+- **Batching:** the new `apps/web/src/lib/batch.ts` splits the slices into contiguous batches. Each batch's serialized JSON body is measured and kept under 3.5 MB, and two batches run at a time. The status line reads "Reading page 2 of 3…".
+- **Merging:** the client shifts each batch's tile numbers to their position in the full list, then reuses `mergeSliceResults`. I imported `merge.ts` by relative path. It only imports types, so no server code reaches the browser bundle.
+- **Retry and fallback:** a failed batch is retried once after 1 s. If it fails again, the whole upload falls back to the sample with the friendly message. I did this instead of using partial results because a partial read would silently drop ghosts. A 413 or 400 response is not retried.
+- **Server (`api/extract.ts`):**
+  - It detects JPEG or PNG from the base64 prefix, and a slice that is neither now gets a 400 where before it was passed to Gemini as PNG.
+  - The 4 MB check is unchanged.
+  - The per-IP limit is now 20 requests a minute.
+  - The daily cap already counted one per request that reaches Gemini, so it now counts per batch. At the default of 200, that is roughly 70 uploads a day. I updated the README text but not the default.
+- **Tests (`apps/web/test/batch.test.ts`):**
+  - Every body is under the limit for 8 synthetic ~600 KB tiles, and a property test covers random slice sizes.
+  - On both fixtures, with tiles overlapping, the batched merge equals the single-call merge at every split point.
+  - Progress messages, retry-once and the fallback each have a test.

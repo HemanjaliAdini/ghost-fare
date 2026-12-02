@@ -4,6 +4,7 @@
  */
 import type { Extraction } from './model.js';
 import type { PageWords } from './match.js';
+import { extractInBatches, type BatchOutcome, type ExtractOutcome } from './batch.js';
 import {
   PAGE_WIDTH, TILE_HEIGHT, MAX_PDF_PAGES, planBands, planTiles, type Band,
 } from './tiles.js';
@@ -90,9 +91,27 @@ export async function loadPages(file: File, onProgress: (msg: string) => void): 
   return { canvases, bands, urls, notice: notices.length ? notices.join(' ') : null };
 }
 
+/** Slices sent to the API are JPEG (about a fifth of the PNG size). Display and OCR keep the full-quality canvases. */
+export const SLICE_MAX_WIDTH = 1000;
+export const SLICE_JPEG_QUALITY = 0.8;
+
+function encodeSlice(tile: HTMLCanvasElement): string {
+  let out = tile;
+  if (tile.width > SLICE_MAX_WIDTH) {
+    out = canvasFrom(SLICE_MAX_WIDTH, (tile.height * SLICE_MAX_WIDTH) / tile.width);
+    const ctx = out.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.drawImage(tile, 0, 0, out.width, out.height);
+    }
+  }
+  return out.toDataURL('image/jpeg', SLICE_JPEG_QUALITY).split(',')[1] ?? '';
+}
+
 /**
  * Overlapping tiles for the vision model, composed from the display bands.
- * Returns base64 PNGs and, for each tile, the display page it starts on.
+ * Returns base64 JPEGs and, for each tile, the display page it starts on.
  */
 export function sliceCanvases(loaded: Pick<LoadedPages, 'canvases' | 'bands'>): { slices: string[]; pageOfSlice: number[] } {
   const slices: string[] = [];
@@ -100,53 +119,73 @@ export function sliceCanvases(loaded: Pick<LoadedPages, 'canvases' | 'bands'>): 
   for (const t of planTiles(loaded.bands)) {
     const tile = canvasFrom(PAGE_WIDTH, Math.min(TILE_HEIGHT, t.height));
     const ctx = tile.getContext('2d');
+    if (ctx) {
+      // JPEG has no alpha: paint white first so transparent areas are not black.
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, tile.width, tile.height);
+    }
     for (const part of t.parts) {
       const src = loaded.canvases[part.band]!;
       ctx?.drawImage(src, 0, part.srcY, src.width, part.height, 0, part.dstY, src.width, part.height);
     }
-    slices.push(tile.toDataURL('image/png').split(',')[1] ?? '');
+    slices.push(encodeSlice(tile));
     pageOfSlice.push(t.page);
   }
   return { slices, pageOfSlice };
 }
 
-export type ExtractOutcome = { ok: true; result: Extraction } | { ok: false; reason: string };
+export type { ExtractOutcome } from './batch.js';
 
 function looksLikeExtraction(x: unknown): x is Extraction {
   const r = x as Partial<Extraction> | null;
   return !!r && typeof r === 'object' && !!r.header && Array.isArray(r.candidateGhosts) && Array.isArray(r.pricedLines);
 }
 
-export async function postExtract(slices: string[], pageOfSlice: number[]): Promise<ExtractOutcome> {
+/** One request to /api/extract. sliceIndex in the result is relative to `slices`. */
+async function postOnce(slices: string[]): Promise<BatchOutcome> {
   try {
     const res = await fetch('/api/extract', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ slices }),
     });
-    if (res.status === 429) return { ok: false, reason: 'The reader is busy right now (rate limit).' };
-    if (!res.ok) return { ok: false, reason: 'The reader is not available right now.' };
+    if (res.status === 429) return { ok: false, reason: 'The reader is busy right now (rate limit).', retryable: true };
+    if (res.status === 413 || res.status === 400)
+      return { ok: false, reason: 'The reader could not accept this file.', retryable: false };
+    if (!res.ok) return { ok: false, reason: 'The reader is not available right now.', retryable: true };
     const json: unknown = await res.json();
     const fb = json as { fallback?: boolean; message?: unknown } | null;
     if (fb?.fallback) {
       return {
         ok: false,
         reason: typeof fb.message === 'string' ? fb.message : 'The reader could not read this file right now.',
+        retryable: true,
       };
     }
-    if (!looksLikeExtraction(json)) return { ok: false, reason: 'The reader sent back something unexpected.' };
-    // Ghosts carry the tile index; the UI works in pages.
-    const mapIdx = (i: number): number => pageOfSlice[i] ?? 0;
-    return {
-      ok: true,
-      result: {
-        ...json,
-        candidateGhosts: json.candidateGhosts.map((g) => ({ ...g, sliceIndex: mapIdx(g.sliceIndex) })),
-      },
-    };
+    if (!looksLikeExtraction(json)) return { ok: false, reason: 'The reader sent back something unexpected.', retryable: true };
+    return { ok: true, result: json };
   } catch {
-    return { ok: false, reason: 'The reader could not be reached.' };
+    return { ok: false, reason: 'The reader could not be reached.', retryable: true };
   }
+}
+
+/** Send the slices in size-limited batches and merge the results. */
+export async function postExtract(
+  slices: string[],
+  pageOfSlice: number[],
+  onProgress: (msg: string) => void = () => {},
+): Promise<ExtractOutcome> {
+  const out = await extractInBatches(slices, postOnce, onProgress);
+  if (!out.ok) return out;
+  // Ghosts carry the tile index; the UI works in pages.
+  const mapIdx = (i: number): number => pageOfSlice[i] ?? 0;
+  return {
+    ok: true,
+    result: {
+      ...out.result,
+      candidateGhosts: out.result.candidateGhosts.map((g) => ({ ...g, sliceIndex: mapIdx(g.sliceIndex) })),
+    },
+  };
 }
 
 /** OCR every page in the browser to get word boxes. Tesseract is loaded only when needed. */
