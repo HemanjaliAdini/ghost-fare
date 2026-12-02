@@ -1,0 +1,48 @@
+[tool] Reading listing steering, listing spooky-touches, 31-spooky-touches.log:1
+[tool] Searching for 'wisp' in Ghost-Fare
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading spooky.ts:1, spooky.test.ts:1, 32-wisps-visible.log:1
+[tool] Searching for 'wisp|Wisp' in src
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading main.ts:761-820, styles.css:121-170
+[tool] Searching for 'banishWisps|\.mark\b|\.marker|\.stage|\.page-wrap|overflow' in src
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for '\.glyph|\.mark\b|\.mark[ .:{,]|\.pages|\.page\b|\.pagebox...' in styles.css
+[tool] Searching for 'glyph' in src
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for '\.glyph|overflow|z-index|\.mark-label|\.mark \.|\.mark\.i...' in src
+[tool] Reading main.ts:686-725
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for '\.glyph|\.mark \{|\.mark\{|\.chip \{' in web
+[tool] status: Completed
+[tool] Reading styles.css:197-271
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' import re p='apps/web/src/lib/spooky.ts' s=open(p).read() a=s.index('/** Total time'); b=s.index('export type IconStyle') s=s[:a]+'...
+[tool] status: Completed
+Tests, typecheck and build pass. I'll update the spec text to match.
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/spooky-touches && sed -i \ -e 's|returns 4 to 6 specs (drift, delay, size), none when reduced. Delays step 50 ms, each rise lasts 650 ms, so...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/spooky-touches && grep -n "wisp\|5 or 6\|4 to 6" design.md requirements.md
+[tool] status: Completed
+Those sed calls didn't work on macOS, so I'll edit the spec files directly.
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/spooky-touches && python3 - <<'EOF' d=open('design.md').read() d=d.replace("returns 4 to 6 specs (drift, delay, size), none when reduced. De...
+[tool] status: Completed
+The banish dissolve is now much larger and should be clearly visible. I haven't checked it in a browser, so please look at it. `npm test` passes (630 tests, golden 31 of 31), and `npm run typecheck` and `npm run build` are clean. Nothing is committed or deployed.
+
+**Cause of the faint smudge:** the wisps were children of the glyph. The glyph is faded to opacity 0 when answered, so the wisps faded with it. They were also only 4 to 8 px across and used the glyph's orange.
+
+**Glyph:** it now floats up 28px and fades over 1.1 s (the `banish` keyframe in `styles.css`).
+
+**Wisps:**
+- **Number and look:** 5 or 6 per ghost, each a soft round puff 10 to 14 px across in the banish green (`rgb(127,238,183)`, radial gradient, 0.85 peak opacity).
+- **Motion:** each drifts sideways −18 to +18 px and up 40 to 60 px, scaling from 0.8× to 1.4× as it fades. Starts are staggered at 0, 30, … 150 ms.
+- **Timing:** each rise lasts 1.1 s, so the last one ends by 1.25 s. The cap is 1.3 s.
+- **Layering:** `banishWisps` in `main.ts` now puts the wisps in a `position: fixed` layer on `<body>` at the glyph's position, with z-index 60. The page container can't clip them, and they sit above the page and the marker label. The layer is `pointer-events: none` and `aria-hidden`, and it is removed after the animation.
+- **Reduced motion:** no wisps are created, as before.
+
+**Tests and docs:** the wisp tests in `apps/web/test/spooky.test.ts` now check a count of 5 or 6, the size, drift and rise ranges, a start delay of at most 150 ms, and the 1.3 s cap. I updated the R2 text in the `spooky-touches` requirements and design files. I added a one-line note to `docs/kiro-sessions/32-wisps-visible.log`.

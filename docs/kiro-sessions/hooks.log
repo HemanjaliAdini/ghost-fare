@@ -154,3 +154,17 @@
 2026-12-02T08:51:03Z | block-api-keys | audits/quote-a-audit.md | allowed
 2026-12-02T10:40:37Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
 2026-12-02T10:40:37Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
+2026-12-02T11:12:55Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/spooky.test.ts | allowed
+2026-12-02T11:12:55Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/spooky.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T11:20:26Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | allowed
+2026-12-02T11:20:26Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | allowed
+2026-12-02T11:20:26Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/main.ts | allowed
+2026-12-02T11:20:26Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/spooky-touches/requirements.md | allowed
+2026-12-02T11:20:26Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/css.test.ts | allowed
+2026-12-02T11:20:26Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/spooky-touches/design.md | allowed
+2026-12-02T11:20:26Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/main.ts | skipped (not under packages/*/src or test)
+2026-12-02T11:20:26Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | skipped (not under packages/*/src or test)
+2026-12-02T11:20:26Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/spooky-touches/design.md | skipped (not under packages/*/src or test)
+2026-12-02T11:20:26Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/spooky-touches/requirements.md | skipped (not under packages/*/src or test)
+2026-12-02T11:20:26Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | skipped (not under packages/*/src or test)
+2026-12-02T11:20:26Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/css.test.ts | skipped (not under packages/*/src or test)

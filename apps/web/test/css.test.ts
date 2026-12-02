@@ -10,6 +10,19 @@ const rule = (sel: string): string => {
   return m?.[1] ?? '';
 };
 
+describe('queue card ghost icon', () => {
+  it('is a 16px column, a 17px dot box matching the title line, and glows in its group colour', () => {
+    expect(rule('.ix')).toMatch(/grid-template-columns:\s*16px /);
+    expect(rule('.ix .dot')).toMatch(/width:\s*16px/);
+    expect(rule('.ix .dot')).toMatch(/height:\s*17px/);
+    expect(rule('.ix .dot .gicon')).toMatch(/drop-shadow\([^)]*currentColor\)/);
+  });
+  it('queue cards render the icon at size 19 (about 16px of ghost) for open and answered', () => {
+    const main = readFileSync('apps/web/src/main.ts', 'utf8');
+    expect(main).toMatch(/ghostIcon\(19, iconStyle\(g\.status\) === 'hollow'\)/);
+  });
+});
+
 describe('decorative layers never take clicks', () => {
   for (const sel of ['.hero-canvas', '.hero-fog', '.crop img']) {
     it(`${sel} has pointer-events: none`, () => {

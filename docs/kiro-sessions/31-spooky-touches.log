@@ -1,0 +1,33 @@
+[tool] Reading listing steering, requirements.md:1
+[tool] Running: git branch --show-current; git status --short | head; ls .kiro/specs/spooky-touches; ls apps/web/src apps/web/src/lib
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; git show haunting-experiments:apps/web/src/lib/haunting.ts | head -200; grep -n "dot\|banish\|answered" apps/web/src/main.ts | head -60; cat apps/web/s...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; git show haunting-experiments:apps/web/src/main.ts | grep -n -i "wisp\|ghostGlyph\|glyph\|<svg\|svg(" | head -30; git show haunting-experiments:apps/we...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; git show haunting-experiments:apps/web/src/lib/dom.ts | sed -n 38,100p; sed -n 40,80p apps/web/src/lib/dom.ts; git show haunting-experiments:apps/web/s...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; sed -n 212,242p apps/web/src/styles.css; grep -n "glyph\|class: \`mark\|'mark" apps/web/src/main.ts | head -20; ls node_modules | grep -i "jsdom\|happy...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; cat > apps/web/src/lib/spooky.ts <<'EOF' /** * spooky.ts: the two small haunting touches kept on main. Pure: no DOM, no timers. * R1: queue-card ghost ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; cat > apps/web/test/spooky.test.ts <<'EOF' import { describe, expect, it } from 'vitest'; import fc from 'fast-check'; import { iconStyle, seedOf, wisp...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; sed -i 's|fc.assert(fc.property(fc.integer(), (seed) => expect(wispSpecs(seed, true)).toEqual(\[\])));|fc.assert(\n fc.property(fc.integer(), (seed) =>...
+[tool] status: Completed
+[tool] Editing spooky.test.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare; npm test 2>&1 | grep -E "FAIL|Tests |Files|golden|31"; npm run typecheck 2>&1 | grep -i error; npm run build 2>&1 | tail -1
+[tool] status: Completed
+R1 (ghost icon on queue cards) and R2 (banish wisps) are in on `main`. `npm test` passes with 629 tests, 7 of them new, and the golden suite still passes. `npm run typecheck` and `npm run build` are clean. I didn't open the app in a browser, so the icon and wisp visuals are unchecked.
+
+**What changed**
+- **Icon:** the ghost SVG sits inside each queue card's existing `.dot` span, so all text and the DOM stay as they were. Open ghosts show it filled and answered ones hollow. It keeps the group colour (amber, teal or red), and green once answered. The 8px dot box is unchanged and the icon is centred over it.
+- **Wisps:** when an answer takes a ghost from open to not open, 4 to 6 wisps drift up from that ghost's glyph on the quote page. They are `aria-hidden` and `pointer-events: none`, animate only transform and opacity, and last about 900 ms before being removed. Under reduced motion none are created.
+- **Branch reference:** I reused the glyph path from `haunting-experiments` and wrote the wisp code fresh. I took nothing else from that branch.
+- **Files:** the new logic is in `apps/web/src/lib/spooky.ts`, with small edits to `dom.ts`, `main.ts` and `styles.css`. I wrote `design.md` and `tasks.md` in `.kiro/specs/spooky-touches/` and ticked all the tasks.
+
+**Tests:** `apps/web/test/spooky.test.ts` covers filled vs hollow by status, wisp count of 4 to 6, no wisps under reduced motion, and wisp timing within 900 ms. The test environment is Node with no DOM, so the tests cover the pure logic in `spooky.ts` rather than rendered elements.
+
+Nothing is committed or deployed.

@@ -38,6 +38,7 @@ import { loadPrefs, savePrefs, budgetSentence, tripSummary } from './lib/prefs.j
 import { loadPages, sliceCanvases, postExtract, ocrPages } from './lib/upload.js';
 import { loadErrorMessage, looksLikeTravelQuote, checkSliceSizes, NOT_A_QUOTE_MESSAGE } from './lib/upload-messages.js';
 import { h, fill, add, ghostIcon, wordmark } from './lib/dom.js';
+import { iconStyle, seedOf, wispSpecs, WISP_MS } from './lib/spooky.js';
 import { buildLanding } from './lib/landing.js';
 import type { Child } from './lib/dom.js';
 import { parseRoute, routeHash, type Route } from './lib/route.js';
@@ -777,6 +778,26 @@ function refreshGhostStates(): void {
   });
 }
 
+/**
+ * R2: 5 or 6 green puffs rise off each of a banished ghost's glyphs, then are removed. None under reduced motion.
+ * They live in a fixed layer on the body, placed at the glyph, so the page container cannot clip them and they sit above the marker.
+ */
+function banishWisps(id: string): void {
+  const specs = wispSpecs(seedOf(id), reducedMotion());
+  if (specs.length === 0) return;
+  document.querySelectorAll<HTMLElement>(`.mark[data-ghost="${CSS.escape(id)}"] .glyph`).forEach((glyph) => {
+    const r = glyph.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    const wisps = h(
+      'span',
+      { class: 'wisps', 'aria-hidden': 'true', style: `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px` },
+      ...specs.map((w) => h('span', { class: 'wisp', style: `--dx:${w.dx}px;--dy:${w.dy}px;--wd:${w.delay}ms;--ws:${w.size}px` })),
+    );
+    document.body.append(wisps);
+    window.setTimeout(() => wisps.remove(), WISP_MS + 100);
+  });
+}
+
 /** Scroll the ghost's marker to the middle of the stage and give it a brief ping. */
 function focusMarker(id: string): void {
   const el = document.querySelector<HTMLElement>(`.mark.first[data-ghost="${CSS.escape(id)}"], .pin[data-ghost="${CSS.escape(id)}"]`);
@@ -833,6 +854,7 @@ function renderGhostPanel(focus: boolean): void {
     const sc = scan;
     scan.session = answerGhost(scan.session, g.id, a);
     const now = scan.session.ghosts.find((x) => x.id === g.id);
+    if (g.status === 'open' && now && now.status !== 'open') banishWisps(g.id);
     renderAll();
     renderGhostPanel(true);
     refreshGhostStates();
@@ -1319,7 +1341,7 @@ function renderIndex(): void {
                   select(g.id, e.currentTarget as HTMLElement);
                 },
               },
-              h('span', { class: 'dot', style: answered ? '--c: var(--green)' : '' }),
+              h('span', { class: 'dot', style: answered ? '--c: var(--green)' : '' }, ghostIcon(19, iconStyle(g.status) === 'hollow')),
               h('span', { class: 'ix-title' }, ghostLabel(g)),
               h('span', { class: `st ${answered ? 'p-green' : g.unclear ? 'p-amber' : ''}` }, answered ? 'Answered' : g.unclear ? 'Unclear' : 'Open'),
               h('span', { class: 'ix-src' }, `“${text}”`),

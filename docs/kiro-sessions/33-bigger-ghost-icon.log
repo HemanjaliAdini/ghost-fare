@@ -1,0 +1,43 @@
+[tool] Finding .kiro/specs/spooky-touches/* in Ghost-Fare
+[tool] Searching for 'ghost-icon|queue-icon|gicon|R1\.3' in Ghost-Fare
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading requirements.md:1, design.md:1
+[tool] Searching for 'queue|gicon|ghost-icon|8px' in styles.css
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for '\.ix\b|\.dot\b|ghostIcon\(|14px|is-hollow' in Ghost-Fare
+[tool] status: Completed
+[tool] Reading styles.css:141-185
+[tool] Searching for 'class: 'dot'|\.ix \.dot|gicon|is-hollow|'ix|ix '' in web
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading dom.ts:39-60
+[tool] Searching for 'gicon|\.dot|ghostIcon|\.ix' in test
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'ghostIcon|8px grid|14px icon|Same size footprint|margin: ...' in Ghost-Fare
+[tool] status: Completed
+[tool] Reading css.test.ts:1-30
+[tool] status: Completed
+[tool] Editing styles.css
+[tool] Editing styles.css
+[tool] Editing main.ts
+[tool] Editing css.test.ts
+[tool] Editing requirements.md
+[tool] Editing design.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: npm test 2>&1 | tail -15; npm run build 2>&1 | tail -8
+[tool] status: Completed
+The queue card ghost icon is now about 16px tall, up from the 14px SVG. `npm test` (633 tests) and `npm run build` both pass. I didn't check it in a browser, so please look at the queue cards yourself. Nothing is committed or deployed.
+
+- **Icon:** `ghostIcon(19, hollow)` draws about 16px of visible ghost. It is vertically centred on the first title line. It has a `filter: drop-shadow(0 0 4px currentColor)` glow in its group colour. Open and hollow (answered) icons are the same size.
+- **Title:** the `.ix` grid column went from 8px to 16px, so the title text sits 8px further right and nothing overlaps.
+- **Card height:** the `.dot` box is 16×17px, the same as the title's 17px line. The status pill already makes the first row taller than that, so the card height should not change.
+- **Tests:** no existing test checked the icon size. I added two tests in `apps/web/test/css.test.ts`. One checks the CSS (16px column, 17px dot box, glow). The other checks that `main.ts` calls `ghostIcon(19, …)`.
+- **Specs:** I updated R1.3 in `.kiro/specs/spooky-touches/requirements.md` and the R1 section in `design.md` to describe the new size, glow and title shift.
