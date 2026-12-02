@@ -28,6 +28,9 @@
   --radius: 8px;
   --radius-sm: 6px;
   --rp-w: 380px;
+  /* Spectral violet: halos, mist and the backdrop only. Never a text colour. */
+  --spectral: #a78bfa;
+  --spectral-rgb: 167, 139, 250;
 
   /* Aliases kept for the landing stylesheet */
   --ink: var(--bg);
@@ -38,6 +41,8 @@
 
   --display: 'Fraunces Variable', Georgia, serif; /* landing hero headline only */
   --sans: 'Satoshi', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --spooky: 'Creepster', 'Satoshi', system-ui, sans-serif; /* wordmark, seance headline opening, Banished mark only */
+  --typewriter: 'Special Elite', 'Courier New', ui-monospace, monospace; /* in-world lines, ghost labels on the quote, drafted message */
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace; /* panel label and landing numbers only */
 
   font-family: var(--sans);
@@ -220,12 +225,12 @@ p { margin: .4rem 0; }
   position: absolute; display: block; padding: 0; margin: 0; font: inherit; cursor: pointer; border: 0; border-radius: 4px;
   background: rgba(var(--glow), .1);
   box-shadow: 0 0 0 1.5px rgba(var(--glow), .9), 0 0 12px 2px rgba(var(--glow), .45), inset 0 0 8px rgba(var(--glow), .2);
-  scroll-margin: 140px; isolation: isolate;
+  scroll-margin: 140px; isolation: isolate; z-index: 2;
 }
 /* Haunted wording: a spectral halo behind the words. Only its opacity animates; the glow itself is static. */
 .mark::after {
   content: ''; position: absolute; inset: -3px; z-index: -1; border-radius: 6px; pointer-events: none;
-  background: rgba(94, 240, 214, .14); box-shadow: 0 0 14px 3px rgba(94, 240, 214, .5);
+  background: rgba(94, 240, 214, .14); box-shadow: 0 0 14px 3px rgba(94, 240, 214, .5), 0 0 28px 8px rgba(var(--spectral-rgb), .2);
   opacity: .5; animation: halo-breathe 4s ease-in-out infinite;
 }
 span.mark { pointer-events: none; }
@@ -508,8 +513,8 @@ textarea { width: 100%; font: inherit; font-size: 13px; padding: .6rem; border-r
 .stage-wrap::before {
   content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .1;
   background:
-    radial-gradient(ellipse 100% 70% at 0% 50%, #5ef0d6, transparent) left / 8% 100% no-repeat,
-    radial-gradient(ellipse 100% 70% at 100% 50%, #5ef0d6, transparent) right / 8% 100% no-repeat;
+    radial-gradient(ellipse 100% 70% at 0% 50%, var(--spectral), transparent) left / 8% 100% no-repeat,
+    radial-gradient(ellipse 100% 70% at 100% 50%, var(--spectral), transparent) right / 8% 100% no-repeat;
   animation: mist-drift 18s ease-in-out infinite alternate;
 }
 .float-ghost { display: block; width: 28px; margin: 0 0 6px; line-height: 0; color: var(--ecto); filter: drop-shadow(0 0 6px rgba(94, 240, 214, .5)); animation: float-idle 3.6s ease-in-out infinite; }
@@ -519,3 +524,94 @@ textarea { width: 100%; font: inherit; font-size: 13px; padding: .6rem; border-r
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ══ Round 2: lantern, sound toggles, lamplit backdrop, type and labels ══
+   Same rules as before: the base style is the final state, only transform, opacity and filter animate,
+   and the reduced-motion block above removes every animation. Gentle mode (body.gentle) does the same,
+   hides the backdrop and puts the plain look back. */
+
+/* Lantern. Every page carries a dim layer that is hidden until Lantern mode or the first-open sweep.
+   It sits under the ghost markers (z-index 1 against 2), takes no clicks and hides nothing from screen readers. */
+.lantern-dim { display: none; position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.stage.is-lantern .lantern-dim, .stage.is-sweeping .lantern-dim { display: block; }
+/* The lantern is a hole in the veil, not added light: one dark layer with a radial mask that is clear
+   inside 130px and fades to the full veil over the next 40px. No light colour is drawn on the page. */
+.lantern-disc {
+  display: none; position: absolute; inset: 0;
+  background: rgba(5, 4, 12, .94);
+  -webkit-mask-image: radial-gradient(circle at var(--lx, 400px) var(--ly, 300px), transparent 0, transparent 130px, #000 170px);
+  mask-image: radial-gradient(circle at var(--lx, 400px) var(--ly, 300px), transparent 0, transparent 130px, #000 170px);
+}
+.stage.is-lantern .lantern-disc { display: block; }
+/* The sweep veil rests off the page (its final state) and slides down over --sw-ms. */
+.lantern-sweep {
+  display: none; position: absolute; left: 0; right: 0; top: 0; height: 120%;
+  background: linear-gradient(to bottom, rgba(5, 4, 12, 0), rgba(5, 4, 12, .96) 12%);
+  transform: translateY(100%);
+}
+.stage.is-sweeping .lantern-sweep { display: block; animation: lantern-sweep var(--sw-ms, 1200ms) ease-in-out var(--sw-delay, 0ms) 1 both; }
+.stage.is-lantern .mark:not(.is-answered) { background: rgba(var(--glow), .3); }
+.lantern-btn { font: 700 12px/1 var(--sans); color: var(--text-2); cursor: pointer; min-height: 30px; }
+.lantern-btn:hover { color: var(--text-1); }
+.lantern-btn[aria-pressed="true"] { color: var(--ecto); border-color: rgba(94, 240, 214, .5); background: rgba(94, 240, 214, .08); }
+.lantern-btn[hidden] { display: none; }
+@keyframes lantern-sweep { from { transform: translateY(-12%); } to { transform: translateY(100%); } }
+
+/* Sound and Gentle mode switches in the top bar. */
+.tb-tools { display: flex; gap: .4rem; align-items: center; }
+.btn.tool { gap: .35rem; background: transparent; border-color: var(--line); color: var(--text-0); }
+.btn.tool:hover { background: var(--card); }
+.btn.tool[aria-pressed="true"] { color: var(--ecto); border-color: rgba(94, 240, 214, .5); background: rgba(94, 240, 214, .08); }
+.btn.tool:disabled { opacity: .55; cursor: not-allowed; }
+.tool-icon { flex: none; }
+
+/* In-world lines (loading and empty states). Plain labels elsewhere stay as they are. */
+.world-line { color: var(--text-0); font-size: 13px; margin: .5rem 0; }
+.alert .world-line { grid-column: 2; margin: 0; }
+
+/* Numbered section labels: "01 / COSTS NOT PRICED". The number is its own span; the title text is untouched. */
+.sec-no { font-family: var(--mono); font-weight: 500; letter-spacing: .08em; color: var(--text-2); white-space: pre; }
+.sec-no[hidden] { display: none; }
+
+/* Lamplit backdrop: CSS only, behind the workspace. The quote page itself is never covered. */
+.backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: linear-gradient(180deg, #140e24 0%, #0d0a18 55%, #09070f 100%); }
+body.is-landing .backdrop { display: none; }
+#site-top, #site-bottom, #app { position: relative; z-index: 1; }
+.bd-moon { position: absolute; left: 50%; top: -18vmin; width: 70vmin; height: 36vmin; margin-left: -35vmin; background: radial-gradient(closest-side, rgba(var(--spectral-rgb), .28), rgba(var(--spectral-rgb), .08) 60%, transparent); }
+.bd-glow { position: absolute; width: 56vmin; height: 56vmin; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 166, 77, .34), rgba(255, 140, 60, .1) 60%, transparent); animation: glow-flicker 3.4s ease-in-out infinite; }
+.bd-gl { left: -14vmin; bottom: -22vmin; }
+.bd-gr { right: -12vmin; bottom: -24vmin; animation-duration: 4.3s; animation-delay: -1.1s; }
+.bd-gm { left: 38%; bottom: -36vmin; width: 40vmin; height: 40vmin; background: radial-gradient(closest-side, rgba(255, 150, 70, .2), transparent); animation-duration: 5.1s; animation-delay: -2.3s; }
+.bd-dust {
+  --tile: 400px; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 400px); opacity: .35;
+  background-image: radial-gradient(circle, rgba(226, 216, 255, .9) 0 1px, transparent 1.6px), radial-gradient(circle, rgba(226, 216, 255, .7) 0 1px, transparent 1.6px);
+  background-size: 200px 200px, 400px 400px; background-position: 30px 50px, 220px 190px;
+  animation: dust-rise 90s linear infinite;
+}
+.bd-dust2 { --tile: 300px; opacity: .22; background-size: 150px 150px, 300px 300px; background-position: 90px 10px, 10px 120px; animation-duration: 140s; }
+@keyframes glow-flicker { 0%, 100% { opacity: .9; } 20% { opacity: .82; } 35% { opacity: 1; } 60% { opacity: .86; } 80% { opacity: .97; } }
+@keyframes dust-rise { from { transform: translateY(0); } to { transform: translateY(calc(-1 * var(--tile))); } }
+
+/* The calm look is the base. Everything below applies only when Gentle mode is off. */
+body:not(.gentle):not(.is-landing) :is(.topbar, .stage-top, .stage-dock, .alerts) { background: rgba(21, 24, 31, .8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+body:not(.gentle):not(.is-landing) .stage-wrap { background: transparent; }
+@media (min-width: 1100px) {
+  body:not(.gentle):not(.is-landing) :is(.rail, .rpanel) { background: rgba(21, 24, 31, .8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+}
+
+/* Type. Creepster for three places only, Special Elite for in-world text, Satoshi for everything functional. */
+body:not(.gentle) .wordmark { font: 400 21px/1 var(--spooky); letter-spacing: .08em; }
+body:not(.gentle) .spooky { font-family: var(--spooky); font-weight: 400; letter-spacing: .04em; font-size: 1.15em; }
+body:not(.gentle) .ix-banished { font: 400 14px/1 var(--spooky); letter-spacing: .06em; padding: 3px 8px; }
+body:not(.gentle) .world-line { font-family: var(--typewriter); }
+body:not(.gentle) .chip .lbl { font-family: var(--typewriter); font-weight: 400; font-size: 12px; }
+body:not(.gentle) #ask-text { font-family: var(--typewriter); }
+
+/* Status chips in brackets: [PENDING], [6 UNKNOWN COSTS], [AT PEACE]. The brackets are generated and skipped by screen readers. */
+body:not(.gentle) .st { gap: 0; text-transform: uppercase; letter-spacing: .04em; }
+body:not(.gentle) .st::before { content: '['; content: '[' / ''; opacity: .7; padding-right: 3px; }
+body:not(.gentle) .st::after { content: ']'; content: ']' / ''; opacity: .7; padding-left: 3px; }
+
+/* Gentle mode: no animation, no scene, no lantern, plain type. */
+body.gentle *, body.gentle *::before, body.gentle *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+body.gentle .backdrop, body.gentle .lantern-dim { display: none !important; }

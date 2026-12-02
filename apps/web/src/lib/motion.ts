@@ -1,8 +1,18 @@
 /** Motion helpers. Every effect collapses to an instant state change under prefers-reduced-motion. */
 import { formatINR } from '@ghost-fare/engine';
 
-export const reducedMotion = (): boolean =>
+let gentle = false;
+
+/** Gentle mode (a saved switch) counts as reduced motion everywhere, whatever the OS says. */
+export function setGentle(on: boolean): void {
+  gentle = on;
+}
+
+/** The operating system's "reduce motion" setting alone. */
+export const osReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export const reducedMotion = (): boolean => gentle || osReducedMotion();
 
 /**
  * Progress and display amount for one count-up frame. `t` is clamped to [0,1]

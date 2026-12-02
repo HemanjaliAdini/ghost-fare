@@ -90,3 +90,12 @@ export function pendingNote(ghostCount: number, unknownParts: number): string {
   }
   return `${unknownParts} ghost${unknownParts === 1 ? ' stands' : 's stand'} between you and it. An unknown cost is never counted as zero.`;
 }
+
+// ── In-world lines (R12) ──────────────────────────────────────────────────────
+
+/** Short lines for loading and empty states. Labels, totals and buttons keep their plain wording. */
+export const WORLD_LINES = {
+  scanning: 'Listening for ghosts in the fine print...',
+  atPeace: 'The quote is at peace. Every cost is known.',
+  noChanges: 'Nothing vanished between these two quotes.',
+} as const;

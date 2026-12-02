@@ -2,6 +2,8 @@ import '@fontsource-variable/fraunces/full.css';
 import '@fontsource-variable/fraunces/full-italic.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/creepster/400.css';
+import '@fontsource/special-elite/400.css';
 import './styles.css';
 import './landing.css';
 import {
@@ -37,7 +39,7 @@ import { findPlacement, placeSources, firstPlacement, unplacedByPage, glyphSide,
 import { loadPrefs, savePrefs, budgetSentence, tripSummary } from './lib/prefs.js';
 import { loadPages, sliceCanvases, postExtract, ocrPages } from './lib/upload.js';
 import { loadErrorMessage, looksLikeTravelQuote, checkSliceSizes, NOT_A_QUOTE_MESSAGE } from './lib/upload-messages.js';
-import { h, fill, add, ghostIcon, wordmark, emptyGhost } from './lib/dom.js';
+import { h, fill, add, ghostIcon, wordmark, emptyGhost, speakerIcon } from './lib/dom.js';
 import {
   EFFECT_MS,
   OnceGuard,
@@ -51,8 +53,11 @@ import { buildLanding } from './lib/landing.js';
 import type { Child } from './lib/dom.js';
 import { parseRoute, routeHash, type Route } from './lib/route.js';
 import { buildSeance, type QuoteIn, type TimelineEntry, type Seance } from './lib/seance.js';
-import { GROUPS, groupOf, type GroupId, toneOf, isClaimGhost, claimSentence, summonOrder, badgeState, pendingNote, NO_GHOSTS_TEXT } from './lib/haunt.js';
-import { reducedMotion, countUp, pulse } from './lib/motion.js';
+import { GROUPS, groupOf, type GroupId, toneOf, isClaimGhost, claimSentence, summonOrder, badgeState, pendingNote, NO_GHOSTS_TEXT, WORLD_LINES } from './lib/haunt.js';
+import { reducedMotion, osReducedMotion, setGentle, countUp, pulse } from './lib/motion.js';
+import { loadSettings, saveSettings, resolveEffects, type Settings } from './lib/settings.js';
+import { SWEEP_MS, pageSweep, sweepRiseDelay, focusCentre } from './lib/lantern.js';
+import { createSound, browserAudio, captionFor, type SoundKind } from './lib/sound.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
 
@@ -100,6 +105,8 @@ interface Scan {
   rowKinds: Map<ComponentKey, string>;
   /** The total was pending at the last render. */
   wasPending: boolean;
+  /** Lantern mode: the page is dimmed and a lantern follows the pointer. */
+  lantern: boolean;
 }
 
 let scan: Scan | null = null;
@@ -122,11 +129,173 @@ const SAMPLES = {
   c: { title: 'Quote C', dir: `${base}samples/quote-c`, data: quoteC as unknown as Extraction },
 };
 
+// ── Atmosphere: Gentle mode, sound and the lantern ───────────────────────────
+
+let settings: Settings = loadSettings();
+const sound = createSound(browserAudio);
+
+const effects = (): ReturnType<typeof resolveEffects> => resolveEffects(settings, osReducedMotion());
+
+/** Make the page match the saved switches. Gentle mode is a body class plus the shared motion flag. */
+function applySettings(fromGesture = false): void {
+  setGentle(settings.gentle);
+  document.body.classList.toggle('gentle', settings.gentle);
+  sound.setEnabled(effects().sound, fromGesture);
+  if (!effects().lantern) setLantern(false);
+  syncHum();
+  syncTools();
+}
+
+/** A sound plus its caption toast, so nothing depends on hearing it. Silent when sound is off. */
+function cue(kind: Exclude<SoundKind, 'hum'>): void {
+  if (sound.play(kind)) pushAlert('teal', 'Sound', captionFor(kind), { ms: 2500 });
+}
+
+/** A low hum while the true total is pending. */
+function syncHum(): void {
+  const pending = scan !== null && computeTotal(scan.session).status !== 'complete';
+  if (pending && sound.enabled) {
+    if (sound.startHum()) pushAlert('teal', 'Sound', captionFor('hum'), { ms: 2500 });
+  } else {
+    sound.stopHum();
+  }
+}
+
+function setSetting(next: Partial<Settings>, message: string): void {
+  settings = { ...settings, ...next };
+  const saved = saveSettings(settings);
+  applySettings(true);
+  announce(saved ? message : `${message} Your browser would not save it, so it will reset when you close the page.`);
+}
+
+/** Keep the toggle buttons in step with the switches. */
+function syncTools(): void {
+  document.querySelectorAll<HTMLElement>('[data-tool]').forEach((b) => {
+    const tool = b.dataset.tool;
+    if (tool === 'sound') {
+      b.setAttribute('aria-pressed', String(effects().sound));
+      (b as HTMLButtonElement).disabled = settings.gentle;
+      b.title = settings.gentle ? 'Sound is off in Gentle mode' : 'Synthesised sounds, off by default';
+    } else if (tool === 'gentle') {
+      b.setAttribute('aria-pressed', String(settings.gentle));
+    } else if (tool === 'lantern') {
+      b.hidden = !effects().lantern;
+      b.setAttribute('aria-pressed', String(scan?.lantern === true));
+    }
+  });
+}
+
+/** Speaker and Gentle mode switches for the top bar. */
+function toolToggles(): HTMLElement {
+  return h(
+    'div',
+    { class: 'tb-tools', role: 'group', 'aria-label': 'Atmosphere' },
+    h(
+      'button',
+      {
+        class: 'btn small tool',
+        type: 'button',
+        'data-tool': 'sound',
+        'aria-pressed': String(effects().sound),
+        onclick: () => setSetting({ sound: !settings.sound }, `Sound is now ${settings.sound ? 'off' : 'on'}.`),
+      },
+      speakerIcon(),
+      'Sound',
+    ),
+    h(
+      'button',
+      {
+        class: 'btn small tool',
+        type: 'button',
+        'data-tool': 'gentle',
+        'aria-pressed': String(settings.gentle),
+        onclick: () => setSetting({ gentle: !settings.gentle }, `Gentle mode is now ${settings.gentle ? 'off' : 'on'}.`),
+      },
+      'Gentle mode',
+    ),
+  );
+}
+
+// Lantern: pointer and focus position, shared by every page's dim layer.
+let lanternPoint: { x: number; y: number } | null = null;
+let lanternFrame = 0;
+
+function moveLantern(): void {
+  lanternFrame = 0;
+  const stage = document.getElementById('stage');
+  if (!stage) return;
+  const box = stage.getBoundingClientRect();
+  const p = lanternPoint ?? { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  stage.querySelectorAll<HTMLElement>('.page').forEach((pg) => {
+    const dim = pg.querySelector<HTMLElement>('.lantern-dim');
+    if (!dim) return;
+    const r = pg.getBoundingClientRect();
+    dim.style.setProperty('--lx', `${Math.round(p.x - r.left)}px`);
+    dim.style.setProperty('--ly', `${Math.round(p.y - r.top)}px`);
+  });
+}
+
+const queueLantern = (): void => {
+  if (!lanternFrame) lanternFrame = requestAnimationFrame(moveLantern);
+};
+
+function wireLantern(stage: HTMLElement): void {
+  stage.addEventListener('pointermove', (e) => {
+    lanternPoint = { x: e.clientX, y: e.clientY };
+    if (scan?.lantern) queueLantern();
+  });
+  stage.addEventListener('scroll', () => scan?.lantern && queueLantern(), { passive: true });
+  stage.addEventListener('focusin', (e) => {
+    const t = e.target as HTMLElement;
+    if (!scan?.lantern || !t.matches?.('.mark, .pin')) return;
+    lanternPoint = focusCentre(t.getBoundingClientRect(), { left: 0, top: 0 });
+    queueLantern();
+  });
+}
+
+function setLantern(on: boolean): void {
+  const stage = document.getElementById('stage');
+  const next = on && effects().lantern;
+  if (scan) scan.lantern = next;
+  stage?.classList.toggle('is-lantern', next);
+  if (next) moveLantern();
+  syncTools();
+}
+
+/**
+ * One-time lantern sweep on first opening a quote: a veil slides down the pages in 1.2 s.
+ * Any key or click ends it early. Returns true when it ran (the ghosts then rise as it passes).
+ */
+function playSweep(): boolean {
+  const stage = document.getElementById('stage');
+  if (!stage || !effects().lantern) return false;
+  const pages = [...stage.querySelectorAll<HTMLElement>('.page')];
+  if (pages.length === 0) return false;
+  pages.forEach((pg, i) => {
+    const { delayMs, durationMs } = pageSweep(i, pages.length, false);
+    pg.querySelector<HTMLElement>('.lantern-dim')?.style.setProperty('--sw-delay', `${delayMs}ms`);
+    pg.querySelector<HTMLElement>('.lantern-dim')?.style.setProperty('--sw-ms', `${durationMs}ms`);
+  });
+  stage.classList.add('is-sweeping');
+  let timer = 0;
+  const end = (): void => {
+    window.clearTimeout(timer);
+    stage.classList.remove('is-sweeping');
+    document.removeEventListener('keydown', end, true);
+    document.removeEventListener('pointerdown', end, true);
+  };
+  document.addEventListener('keydown', end, true);
+  document.addEventListener('pointerdown', end, true);
+  timer = window.setTimeout(end, SWEEP_MS + 100);
+  return true;
+}
+
 // ── Landing ───────────────────────────────────────────────────────────────────
 
 function renderLanding(message?: string): void {
   leaveLanding();
   scan = null;
+  sound.stopHum();
   document.body.classList.add('is-landing');
   const page = buildLanding({ upload: (f, status) => void handleUpload(f, status), paintStrip }, message);
   stopLanding = page.cleanup;
@@ -221,6 +390,8 @@ async function handleUpload(file: File, status: HTMLElement): Promise<void> {
   const say = (m: string): void => {
     status.textContent = m;
   };
+  const line = h('p', { class: 'world-line', role: 'status' }, WORLD_LINES.scanning);
+  status.after(line);
   try {
     say('Preparing your file…');
     const loaded = await loadPages(file, say);
@@ -250,6 +421,8 @@ async function handleUpload(file: File, status: HTMLElement): Promise<void> {
       .catch(() => setWords([]));
   } catch (err) {
     say(loadErrorMessage(err, file));
+  } finally {
+    line.remove();
   }
 }
 
@@ -280,11 +453,13 @@ function startScan(title: string, extraction: Extraction, pages: PageInfo[], wor
     statusSeen: new Map(),
     rowKinds: new Map(),
     wasPending: false,
+    lantern: false,
   };
   computePlacements();
   renderScan();
   window.scrollTo({ top: 0 });
-  summon();
+  // A one-time lantern sweep reveals the page, and the ghosts rise as it passes them.
+  summon(playSweep());
 }
 
 /** Label shown on a ghost. The marketing claim speaks for itself. */
@@ -296,7 +471,7 @@ function ghostLabel(g: UiGhost): string {
  * Summon ghosts one by one (60 ms apart, the whole sequence within 1.5 s), the marketing claim first.
  * The header counter ticks up as each one appears. Reduced motion: all at once.
  */
-function summon(): void {
+function summon(swept = false): void {
   const sc = scan;
   if (!sc) return;
   const position = (g: UiGhost): number | null => {
@@ -325,15 +500,23 @@ function summon(): void {
     if (claim) pushAlert('red', 'Claim contradicted', claimSentence(sc.session.ghosts.length - 1));
     if (unknown > 0) pushAlert('amber', 'Costs not priced', `${unknown} part${unknown === 1 ? '' : 's'} of the price ${unknown === 1 ? 'has' : 'have'} no confirmed amount yet.`);
   };
+  if (order.length > 0) cue('breath');
   if (reducedMotion()) {
     order.forEach((g) => reveal(g.id));
     summary();
     return;
   }
   // Ghosts rise 60 ms apart in reading order. The whole sequence settles within 1.5 s.
-  const { delays, totalMs } = riseSchedule(order.length, false);
+  const stagger = riseSchedule(order.length, false);
+  // During the lantern sweep a placed ghost rises as the veil passes its line; the rest keep the stagger.
+  const delays = order.map((g, i) => {
+    const pl = swept ? sc.placements.get(g.id) : null;
+    const page = pl ? sc.pages[pl.page] : undefined;
+    if (!pl || !page) return stagger.delays[i]!;
+    return sweepRiseDelay(pl.page, sc.pages.length, (pl.rects[0]?.y0 ?? 0) / page.height, false);
+  });
   order.forEach((g, i) => window.setTimeout(() => reveal(g.id), delays[i]!));
-  window.setTimeout(summary, totalMs + 100);
+  window.setTimeout(summary, Math.max(0, ...delays) + EFFECT_MS.rise + 100);
 }
 
 /** A ghost's markers rise off their words, once per quote load. No-op until the markers exist. */
@@ -490,6 +673,7 @@ function renderScan(): void {
         h(
           'div',
           { class: 'tb-actions' },
+          toolToggles(),
           h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click() }, 'Upload'),
           h('a', { class: 'btn', href: '#seance' }, 'Compare'),
           h('button', { class: 'btn primary', type: 'button', onclick: showMessage }, 'Draft message'),
@@ -515,6 +699,18 @@ function renderScan(): void {
               { class: 'stage-tools' },
               h('p', { class: 'chipbox ov-chip' }, h('span', { class: 'dot', style: '--c: var(--ecto)' }), `${sc.title} · priced for ${sc.session.sharedFor} sharing`),
               h('div', { class: 'chipbox seg', role: 'group', 'aria-label': 'Show ghosts' }, seg('All', 'all'), seg('Open', 'open'), seg('Answered', 'answered')),
+              h(
+                'button',
+                {
+                  class: 'chipbox lantern-btn',
+                  type: 'button',
+                  'data-tool': 'lantern',
+                  'aria-pressed': 'false',
+                  title: 'Dim the page and light it with a lantern. Ghost wording still glows.',
+                  onclick: () => setLantern(!sc.lantern),
+                },
+                'Lantern',
+              ),
             ),
           ),
           h('ul', { class: 'alerts', id: 'alerts', 'aria-live': 'polite', 'aria-label': 'Alerts' }),
@@ -557,7 +753,7 @@ function renderScan(): void {
           h(
             'div',
             { class: 'rp-head' },
-            h('p', { class: 'rp-label', id: 'rp-label' }, 'True total'),
+            h('p', { class: 'rp-label', id: 'rp-label' }, h('span', { class: 'sec-no', id: 'rp-no', 'aria-hidden': 'true' }, '04 / '), 'True total'),
             h('button', { class: 'btn small ghosty rp-close', type: 'button', onclick: () => setPane('quote') }, 'Close'),
           ),
           h(
@@ -589,6 +785,7 @@ function renderScan(): void {
   wireResize();
   wireTabs();
   const stage = document.getElementById('stage') as HTMLElement;
+  wireLantern(stage);
   stageObserver?.disconnect();
   if (typeof ResizeObserver === 'function') {
     stageObserver = new ResizeObserver(() => {
@@ -601,6 +798,7 @@ function renderScan(): void {
   setTab(sc.tab);
   setPane(sc.pane);
   setZoom(fitZoom(), true);
+  applySettings();
 }
 
 const TABS = [
@@ -620,8 +818,16 @@ function setTab(tab: Scan['tab']): void {
     btn?.setAttribute('tabindex', t.id === tab ? '0' : '-1');
     if (panel) panel.hidden = t.id !== tab;
   }
+  // The label keeps its own text node; "04 / " is a separate span shown on the True total tab only.
   const label = document.getElementById('rp-label');
-  if (label) label.textContent = TABS.find((t) => t.id === tab)?.label ?? '';
+  if (label) {
+    const text = TABS.find((t) => t.id === tab)?.label ?? '';
+    const node = [...label.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+    if (node) node.textContent = text;
+    else label.append(text);
+    const no = document.getElementById('rp-no');
+    if (no) no.hidden = tab !== 'total';
+  }
 }
 
 function wireTabs(): void {
@@ -725,6 +931,8 @@ function renderPages(): void {
         loading: i === 0 ? 'eager' : 'lazy',
       }),
     );
+    // Lantern layers: hidden until Lantern mode or the first-open sweep. They sit under the markers and take no clicks.
+    wrap.append(h('span', { class: 'lantern-dim', 'aria-hidden': 'true' }, h('span', { class: 'lantern-disc' }), h('span', { class: 'lantern-sweep' })));
     const pins = h('ul', { class: 'pins' });
     const pinIds = new Set(unplaced.get(i) ?? []);
     const pageWords = sc.words?.find((w) => w.page === i)?.words ?? [];
@@ -836,6 +1044,7 @@ function refreshGhostStates(): void {
     }
   });
   banished.forEach((id) => banishFx(id));
+  if (banished.length > 0) cue('chime');
 }
 
 /**
@@ -1139,6 +1348,7 @@ function renderBar(): void {
       pills,
       first,
       sc.session.ghosts.length > 0 ? h('span', { class: 'st p-green' }, `${banished} banished`) : null,
+      sc.session.ghosts.length > 0 && openGhosts(sc.session).length === 0 ? h('span', { class: 'st p-green at-peace' }, 'At peace') : null,
       h('span', { class: `st ${unknown > 0 ? 'p-amber' : 'p-green'}` }, `${unknown} unknown cost${unknown === 1 ? '' : 's'}`),
       h('span', { class: 'st', id: 'bar-total' }, total.status === 'complete' ? `Total ${formatINR(total.totalPaise)}` : 'Total pending'),
       bar ? h('span', { class: `st p-${bar.tone}`, id: 'bar-budget' }, bar.text) : null,
@@ -1290,7 +1500,10 @@ function renderTotal(): void {
 
   // The figure solidifies once, when the last unknown has just been answered.
   const solidify = totalPhase(sc.wasPending, total.status !== 'complete') === 'solidify' && !reducedMotion();
+  const justCompleted = totalPhase(sc.wasPending, total.status !== 'complete') === 'solidify';
   sc.wasPending = total.status !== 'complete';
+  if (justCompleted) cue('chord');
+  syncHum();
   if (total.status === 'complete' && !sc.revealed) {
     sc.revealed = true;
     announce(`Every ghost is answered. Your true solo total is ${formatINR(total.totalPaise)}.`);
@@ -1391,14 +1604,14 @@ function renderIndex(): void {
   if (!scan) return;
   const sc = scan;
   const panel = document.getElementById('index-panel') as HTMLElement;
-  const groups = GROUPS.map((grp2) => {
+  const groups = GROUPS.map((grp2, gi) => {
     // "Your trip" puts the ghosts that matter for you first inside each group. None is hidden.
     const gs = rankGhosts(sc.session.ghosts.filter((g) => groupOf(g.category) === grp2.id), prefs);
     if (gs.length === 0) return null;
     return h(
       'div',
       { class: `q-group grp-${grp2.id}` },
-      h('h3', { id: `ix-${grp2.id}` }, h('span', { class: 'dot' }), grp2.title, h('span', { class: 'n' }, String(gs.length))),
+      h('h3', { id: `ix-${grp2.id}` }, h('span', { class: 'dot' }), h('span', { class: 'sec-no', 'aria-hidden': 'true' }, `${String(gi + 1).padStart(2, '0')} / `), grp2.title, h('span', { class: 'n' }, String(gs.length))),
       h(
         'ul',
         { class: 'q-list', 'aria-labelledby': `ix-${grp2.id}` },
@@ -1439,6 +1652,7 @@ function renderIndex(): void {
   fill(
     panel,
     h('h2', { id: 'index-h' }, 'Ghost queue'),
+    sc.session.ghosts.length > 0 && openGhosts(sc.session).length === 0 ? h('p', { class: 'world-line', role: 'status' }, WORLD_LINES.atPeace) : null,
     sc.session.ghosts.length === 0
       ? h(
           'p',
@@ -1579,6 +1793,7 @@ const BASIS_WORDS = { 'per-person': ' per person', 'per-couple': ' for the coupl
 function renderSeance(): void {
   leaveLanding();
   scan = null;
+  sound.stopHum();
   stageObserver?.disconnect();
   const s: Seance = buildSeance(SAMPLES.a.data as unknown as QuoteIn, SAMPLES.b.data as unknown as QuoteIn);
   const sessionB = newSession(SAMPLES.b.data);
@@ -1646,6 +1861,9 @@ function renderSeance(): void {
     s.timeline.reduce((n, d) => n + d[side].filter((e) => e.mark === mark).length, 0);
   const stat = (tone: string, n: string, label: string): HTMLElement =>
     h('li', { class: `stat s-${tone}` }, h('div', { class: 'stat-n' }, n), h('div', { class: 'stat-l' }, label));
+  // The first words of the headline get the display face; the text itself is unchanged.
+  const headHead = s.summary.headline.split(' ').slice(0, 3).join(' ');
+  const headRest = s.summary.headline.slice(headHead.length);
   const gap = s.likeForLike && s.differencePaise !== null && s.differencePaise !== 0 ? s.differencePaise : null;
   const changed = countMark('b', 'changed');
   const stats = [
@@ -1674,6 +1892,7 @@ function renderSeance(): void {
         h(
           'div',
           { class: 'tb-actions' },
+          toolToggles(),
           h('a', { class: 'btn', href: '#scan=a' }, 'Quote A'),
           h('a', { class: 'btn', href: '#scan=b' }, 'Quote B'),
           h('button', { class: 'btn primary', type: 'button', onclick: (e: Event) => openDrawer(e.currentTarget as HTMLElement) }, 'Draft message'),
@@ -1682,8 +1901,9 @@ function renderSeance(): void {
       h(
         'div',
         { class: 'seance' },
-        h('h1', { id: 'seance-h', class: 'flicker-in', tabindex: '-1' }, s.summary.headline),
+        h('h1', { id: 'seance-h', class: 'flicker-in', tabindex: '-1' }, h('span', { class: 'spooky' }, headHead), headRest),
         h('p', { class: 'lede', role: s.warnings.length > 0 ? 'status' : null }, note),
+        countMark('a', 'vanished') === 0 ? h('p', { class: 'world-line', role: 'status' }, WORLD_LINES.noChanges) : null,
         h('ul', { class: 'stats', style: 'list-style:none;margin:0;padding:0', 'aria-label': 'Summary' }, ...stats),
         h(
           'section',
@@ -1758,4 +1978,5 @@ window.addEventListener('hashchange', () => void route());
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 
+applySettings();
 void route();

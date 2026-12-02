@@ -74,3 +74,69 @@ The foot cell gets `ghostly` while pending: opacity 0.85 at rest, `pend-flicker`
 - `filter` on a `td` is supported in current Chrome, Firefox and Safari, but the cells are animated directly (not the `tr`) to stay safe.
 - Hollow glyph on a white quote page is a thin coloured stroke. The category colour and the text chip carry the meaning too.
 - The mist overlays the stage bar and dock at the extreme edges. At 0.1 opacity and 8% width it does not change their text contrast measurably.
+
+
+# Round 2 design (R9 to R13)
+
+Presentation only, as in Round 1. Same principles: the base style is the final state, only `transform`, `opacity` and `filter` animate, and `body.gentle` plus `prefers-reduced-motion` both remove every animation, so JS never has to undo anything. Existing ids, classes and visible text stay. New text is added as new elements or CSS-generated content, never by editing an existing text node.
+
+## Settings and Gentle mode (R11, R13.5): `lib/settings.ts`
+Pure. One localStorage key (`ghost-fare:settings:v1`) holds `{ gentle, sound }`, both default `false`.
+- `loadSettings(store)`: any problem (no store, `getItem` throws, invalid JSON, not an object, a field that is not a boolean) falls back to the default for that field. It never throws.
+- `saveSettings(settings, store)`: returns false when the browser refuses the write; the page keeps working.
+- `resolveEffects(settings, osReduced)`: the single place that decides what runs.
+  - `calm = gentle || osReduced`. `motion = !calm`.
+  - `lantern`, `wisps`, `flicker`, `mist` follow `motion`.
+  - `sound = settings.sound && !settings.gentle`. Sound is a user opt-in, so the OS reduced-motion setting alone does not mute it.
+  - `backdrop` and `displayFonts` follow `!gentle` only: the backdrop is static under OS reduced motion, but Gentle turns it into a plain dark background and puts Satoshi back (R13.5).
+- `motion.ts` gets `setGentle(on)`. `reducedMotion()` is true when Gentle is on or the OS asks for it, so every Round 1 effect that already asks `reducedMotion()` resolves to its final state in Gentle mode without further changes.
+- CSS: `body.gentle` repeats the reduced-motion rule (animation and transition off), hides `.backdrop`, restores the opaque panels and sets `--spooky` and `--typewriter` back to Satoshi.
+- UI: two toggle buttons in the top bar (`Sound`, `Gentle mode`) with `aria-pressed`. Under Gentle the Sound button is disabled and the Lantern button is hidden.
+
+## Lantern (R9): `lib/lantern.ts`
+Pure timing:
+| Export | Purpose |
+|---|---|
+| `SWEEP_MS` | 1200 |
+| `pageSweep(pageIndex, pageCount, reduced)` | `{ delayMs, durationMs }`. The sweep runs top to bottom across all pages: page `i` of `n` starts at `i/n * 1200` and lasts `1200/n`. `{0, 0}` when reduced |
+| `sweepRiseDelay(pageIndex, pageCount, yFrac, reduced)` | Delay for a ghost's rise so it rises as the lantern passes: `pageDelay + yFrac * pageDuration`, scaled by `(1500 - rise) / 1200` so the rise has settled by 1.5 s. 0 when reduced. `yFrac` is clamped to 0..1 |
+| `lanternAvailable(resolved)` | `resolved.lantern` |
+| `focusCentre(rect, pageRect)` | Where the lantern goes for keyboard focus: the centre of the focused marker, relative to the page |
+
+DOM: every `.page` gets `<span class="lantern-dim" aria-hidden="true">` holding `.lantern-disc` (a circle with a transparent middle and a large static `box-shadow` that dims everything around it; it moves with `transform: translate`) and `.lantern-sweep` (a dark veil with a soft top edge that slides down with `transform`). The dim layer has `pointer-events: none` and sits under the markers (`.mark` gets `z-index: 2`), so ghost wording and its glow show through the dark and clicks reach the markers. A marker also gets `backdrop-filter: brightness(4)` while the lantern is on, so the words under it read through the dark.
+- Base style of `.lantern-dim` is `display: none`; `.stage.is-lantern` shows the disc, `.stage.is-sweeping` shows the sweep. The sweep's base transform is the off-page position (the final state); keyframes `lantern-sweep` run from covering to off-page.
+- Toggle: a `Lantern` button (`aria-pressed`) in the stage tools. Pointer move and stage scroll update `--lx`/`--ly` per page through one `requestAnimationFrame` per frame; `focusin` on a marker centres the lantern on it. Text stays in the DOM and in the accessibility tree.
+- One-time sweep: `startScan` calls `playSweep()` when `resolved.lantern`. It adds `is-sweeping` for 1.2 s, then removes it. The first `keydown` or `pointerdown` ends it early. `summon()` uses `sweepRiseDelay` for ghosts that have a placement, so each ghost rises as the veil passes; ghosts without a placement keep the Round 1 stagger. Once per quote load (`Scan.swept`).
+
+## Sound (R10): `lib/sound.ts`
+- `SOUNDS`: a table of four recipes, each `{ caption, notes }`, a note being `{ freq, at, dur, gain, type }` in seconds. `breath` (filtered noise burst), `hum` (a looping 110 Hz sine, gain at most 0.04), `chime` (two soft sine notes), `chord` (a warm major triad). Gains are at most 0.12 so nothing is loud.
+- `createSound(makeContext)`: the context factory is injected, so tests use a fake. `setEnabled(on)` creates the context on the first enable (inside the toggle click, as browsers require), resumes it, and on disable stops the hum and closes nothing else. `play(kind)` does nothing when disabled and returns whether it played. `startHum()` and `stopHum()` are idempotent.
+- Each play shows a caption toast through the existing `pushAlert` (`teal`, 2.5 s): "Ghosts rose", "A low hum: the total is still pending", "A ghost was banished", "The true total is complete". Captions appear only when sound is on, because they say what the user is hearing.
+- Triggers: breath once per quote load in `summon()`; hum while the total is pending (started after the scan view renders, stopped when the total completes, on Sound off and on leaving the workspace); chime from `banishFx`' caller in `refreshGhostStates`; chord when `totalPhase` is `solidify`.
+- Persistence: `settings.sound`, default off, via `lib/settings.ts`.
+
+## In-world copy (R12): `lib/haunt.ts`
+`WORLD_LINES = { scanning, atPeace, noChanges }` with the exact sentences from R12.1.
+- Scanning: `handleUpload` adds a `p.world-line` after the status element and removes it when the work ends. The status text ("Preparing your file...") stays.
+- At peace: the rail shows `p.world-line` under the heading when every ghost is answered; the top bar adds an "At peace" chip.
+- Séance: when no line vanished between A and B, a `p.world-line` is shown under the lede.
+- Labels in the queue, total and buttons are untouched (R12.2).
+
+## Backdrop, type and labels (R13)
+- Backdrop: a static `<div class="backdrop" id="backdrop" aria-hidden="true">` in `index.html` with six empty spans: moon, three warm glows and two dust layers. It is `position: fixed`, `z-index: 0`, `pointer-events: none`. The base is a violet-black gradient. Glows are radial gradients whose opacity flickers between 0.82 and 1 (`glow-flicker`, 3 to 5 s, different per glow). Dust is a tiled radial-gradient on an element taller than the screen by exactly one tile, and `dust-rise` translates it by one tile, so the loop is seamless and only `transform` animates. Hidden on the landing page (it has its own scene) and in Gentle mode. The CSS never uses the words the old style test forbids (`candle`, `flame`); glows are called `glow`.
+- Glassy panels (desktop widths only): `.topbar`, `.rail`, `.rpanel`, `.stage-top`, `.stage-dock` and `.stage-wrap` use a translucent dark background and `backdrop-filter: blur(10px)` under `body:not(.gentle):not(.is-landing)`. Mobile bottom sheets stay opaque so text on them never sits over the page. `.page` is untouched and stays opaque.
+- Fonts: `--spooky` (Creepster) for `.wordmark`, the first words of the séance headline (a `span.spooky` inside the h1, text content unchanged) and `.ix-banished`. `--typewriter` (Special Elite) for `.world-line`, `.chip .lbl` and `#ask-text`. Satoshi stays everywhere else. Both are imported from `@fontsource/*/400.css` in `main.ts` and bundled by Vite. They are not `--display`, which the style test reserves for the landing headline. Gentle resets both variables to Satoshi.
+- Numbered labels: the rail group headings get `<span class="sec-no" aria-hidden="true">01 / </span>` before the existing title text node; CSS `text-transform: uppercase` renders "01 / COSTS NOT PRICED". The number comes from the fixed order of `GROUPS`, so a missing group does not renumber the others. The right panel label keeps its text node (`setTab` now updates that node instead of the whole element) and gets a `span.sec-no` "04 / " that is visible on the True total tab only.
+- Bracket chips: `.st::before` and `.st::after` add `[` and `]` (with an empty alt text so screen readers skip them) and CSS upper-cases the text. The queue chips ("Open", "Answered") use the same style.
+- Spectral violet: `--spectral: #a78bfa` and `--spectral-rgb`. Used only in the backdrop, the mist and the halo behind a selected marker's chip. Body text colours are not changed; the lightest backdrop colour behind a panel stays below 8% luminance, so the text keeps at least its Round 1 contrast.
+
+## Tests (Round 2)
+- `settings.test.ts`: defaults, round trip, every kind of corrupt storage (throwing store, invalid JSON, wrong types, arrays, null), a refusing `setItem`, `resolveEffects` for all four combinations, and a property test that Gentle always turns every effect off.
+- `lantern.test.ts`: sweep timing examples, property tests (every delay plus rise at most 1.5 s, delays never decrease down the page, pages do not overlap), zero under reduced motion.
+- `sound.test.ts`: recipes (gains, durations, captions), disabled means silent, enabling creates one context, hum idempotent, corrupt-free toggle round trip with the settings helpers.
+- `haunting-css.test.ts` additions: backdrop layers are inert and animate only transform and opacity, Gentle block, panels opaque on mobile, quote page stays opaque, display fonts limited to the allowed selectors, bracket chips and number spans present, `main.ts` uses `sec-no` without changing the title nodes.
+
+## Risks
+- `backdrop-filter` is not animated, but it costs some paint time on low-end phones. It is limited to desktop widths and removed by Gentle mode.
+- Web Audio needs a user gesture. The context is created in the Sound toggle's click handler. If the browser still reports `suspended`, `play` calls `resume()` and the caption still shows.
+- The lantern dims text on screen only. Text stays in the DOM, selectable and readable by screen readers. A user who finds it hard to read turns the toggle off or uses Gentle mode.

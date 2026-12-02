@@ -118,3 +118,13 @@ export function deskIcon(kind: 'magnifier' | 'candle' | 'quill', size = 28): SVG
   for (const d of paths[kind]) svg.append(svgEl('path', { d }));
   return svg;
 }
+
+/** Small speaker for the Sound toggle. Decorative: the button has a text label. */
+export function speakerIcon(size = 14): SVGElement {
+  const svg = svgEl('svg', {
+    viewBox: '0 0 24 24', width: String(size), height: String(size), class: 'tool-icon', 'aria-hidden': 'true', focusable: 'false',
+    fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+  });
+  svg.append(svgEl('path', { d: 'M4 9v6h4l5 4V5L8 9H4z' }), svgEl('path', { d: 'M16.5 8.5a5 5 0 010 7' }), svgEl('path', { d: 'M19 6a8.5 8.5 0 010 12' }));
+  return svg;
+}

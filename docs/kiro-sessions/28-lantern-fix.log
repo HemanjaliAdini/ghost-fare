@@ -1,0 +1,44 @@
+[tool] Reading listing steering, listing haunting-pass, 27-haunting-pass-round2.log:1
+[tool] Searching for 'lantern|--lx|sweep' in web
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'lantern|--lx|--ly|veil|sweep' in styles.css
+[tool] Searching for '--lx|--ly|veil|dim|lantern-r|sweep' in main.ts
+[tool] Searching for 'css|mask|radial' in haunting-round2.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading styles.css:527-576, main.ts:216-265
+[tool] Searching for 'lantern-disc|lantern-dim|--lr|--sweep|--lantern' in src
+[tool] status: Completed
+[tool] status: Completed
+[tool] Searching for 'lantern-disc|brightness|box-shadow|lantern-sweep|is-lantern' in test
+[tool] status: Completed
+[tool] Reading haunting-round2.test.ts:53-92
+[tool] status: Completed
+[tool] Editing styles.css
+[tool] Editing styles.css
+[tool] Editing haunting-round2.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: npm test 2>&1 | grep -E "FAIL|✗|×|Tests |Test Files|Error" | head -20; npm run build 2>&1 | tail -4
+[tool] status: Completed
+The lantern is now a hole in the dark veil, not added light. `npm test` passes (727 tests in 38 files) and `npm run build` is clean. I haven't opened it in a browser, so the visual fix is checked only by the CSS test and the build.
+
+**Cause:** the old lantern used a box-shadow and a gradient disc that moved by `transform`, which made the ring. It also applied `backdrop-filter: brightness(4)` to ghost wording, which washed out the page text inside the circle.
+
+**Changes in `apps/web/src/styles.css`:**
+- `.lantern-disc` now covers the whole page as one dark veil (`rgba(5,4,12,.94)`). A `mask-image: radial-gradient(circle at var(--lx) var(--ly), …)` cuts the hole. It is fully clear out to 130px and fades to the full veil by 170px, so the edge is 40px wide.
+- I removed the box-shadow, the gradient disc and the `brightness(4)` filter. The ghost wording keeps its glow background, and nothing light is drawn over the page.
+- `main.ts` still sets `--lx` and `--ly`, so it needed no change. The layer is still `pointer-events: none` and `aria-hidden`.
+- The sweep veil was already dark-only, with a transparent top edge. The area it has passed shows the page unchanged, so I left it alone.
+
+**Test:** in `haunting-round2.test.ts`, the old "moves with transform" test is replaced. The new test checks that:
+- the lantern uses a mask with `--lx` and `--ly`;
+- the edge is 40px wide;
+- the lantern and sweep layers use only the dark veil colour;
+- there is no box-shadow, filter, border, outline or white;
+- no `brightness(` appears anywhere in the stylesheet.
+
+Nothing is committed or deployed.

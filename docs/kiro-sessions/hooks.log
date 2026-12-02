@@ -176,3 +176,9 @@
 2026-12-02T10:09:12Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/main.ts | skipped (not under packages/*/src or test)
 2026-12-02T10:11:40Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/haunting-css.test.ts | allowed
 2026-12-02T10:11:43Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/haunting-css.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T10:32:03Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | allowed
+2026-12-02T10:32:03Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/haunting-round2.test.ts | allowed
+2026-12-02T10:32:03Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | allowed
+2026-12-02T10:32:03Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/haunting-round2.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T10:32:03Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | skipped (not under packages/*/src or test)
+2026-12-02T10:32:03Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | skipped (not under packages/*/src or test)

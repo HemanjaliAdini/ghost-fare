@@ -46,3 +46,29 @@ Constraints for every requirement:
 8.1 Pure helpers for timing (stagger delays with the 1.5 s cap, once-per-load guard, reduced-motion final states) live in `lib/` with unit tests, and a property test that the stagger never exceeds the cap for any ghost count.
 8.2 A web test checks that under reduced motion every haunting class resolves to its final state.
 8.3 Update the README design section in two or three sentences.
+
+# Round 2
+
+## R9. Lantern reveal
+9.1 A "Lantern" toggle in the quote viewer dims the page to near-dark; a soft circular lantern follows the pointer (or keyboard focus) and lights the page under it. Ghost wording glows through the dark everywhere, so the hidden costs stand out at a glance.
+9.2 On first opening a quote, a one-time lantern sweep (about 1.2 s, top to bottom) reveals the page and the ghosts rise as it passes them (ties into R2), then the lantern turns off. Skippable by any key or click.
+9.3 Lantern mode never hides text from screen readers, never blocks clicks, and is off under reduced motion.
+
+## R10. Sound (off by default)
+10.1 Tiny sounds synthesised with the Web Audio API (no audio files): a soft breath when ghosts rise, a low hum while the total is pending, a light chime when a ghost is banished, and a warm chord when the true total is complete.
+10.2 A speaker toggle in the top bar, off by default, remembered in localStorage. Each sound has a visible caption toast ("A ghost was banished") so nothing depends on hearing it.
+
+## R11. Gentle mode
+11.1 A "Gentle mode" switch (in the Your trip card or top bar) that turns off fog, flicker, wisps, lantern and sound for anyone who wants a calm view, regardless of the OS reduced-motion setting. Remembered in localStorage.
+11.2 Under Gentle mode the app looks and works exactly like the current calm design.
+
+## R12. Haunted copy touches (no change to meaning)
+12.1 Empty and loading states use short in-world lines: scanning "Listening for ghosts in the fine print...", all banished "The quote is at peace. Every cost is known.", séance with no changes "Nothing vanished between these two quotes."
+12.2 Plain-language labels in the queue, total and buttons stay exactly as they are.
+
+## R13. Haunted atmosphere and type (inspired by other entries; original implementation, no copied code or images)
+13.1 Backdrop: behind the workspace panels, a dark candlelit scene made only in CSS/canvas (no image files): deep violet-black base, two or three warm candle glows near the lower corners that flicker very slightly, a faint moon-like glow at the top, and slow drifting dust motes. Panels become slightly glassy (translucent dark with backdrop blur) so the scene shows at the edges. The quote page itself stays fully opaque and readable.
+13.2 Display font Creepster (SIL OFL, via @fontsource/creepster, bundled) used ONLY for: the GHOST FARE wordmark, the séance headline's first words, and the "Banished" stamp. Typewriter font Special Elite (SIL OFL, via @fontsource/special-elite) used for in-world lines (R12), the ghost labels on the quote page, and the drafted agency message preview. Satoshi stays for every functional label, number and table.
+13.3 Section headers in the rails get numbered mono labels in the style "01 / COSTS NOT PRICED", "02 / CONDITIONS THAT CAN COST YOU", "03 / CLAIMS VS FINE PRINT", and the true-total panel "04 / TRUE TOTAL". Status chips use bracket style: [PENDING], [6 UNKNOWN], [AT PEACE].
+13.4 A spectral violet accent (used for halos, mist and backdrop only) joins the existing mint and amber; text colours and contrast are unchanged.
+13.5 Gentle mode (R11) also turns the backdrop into a plain dark background and the display fonts back to Satoshi.
