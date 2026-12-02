@@ -29,3 +29,6 @@ Demo material is anonymised: no agency names, logos, phone numbers, staff names 
 
 ## Accessibility
 Every ghost has a text label, not just an icon. Everything works with keyboard only and on a 360px-wide screen. Respect `prefers-reduced-motion`.
+
+## Privacy of the real quotes
+- Never write the real agency's name, staff names, phone numbers or URLs into any file, test, log or shell command. Refer to the agency only as "the agency" or `<agency>`. To check for leaks, derive brand tokens at runtime (as `scripts/build-sample-pages.ts` does) and never print them.
