@@ -5,8 +5,9 @@ import { assessQuote, diffQuotes, draftAgencyMessage, extractQuote, readApiKey, 
 const A = 'fixtures/quote-a.json';
 const B = 'fixtures/quote-b.json';
 
-interface Ghost { category: string; sourceText: string; question: string; reason: string; label: string; id: string }
+interface Ghost { category: string; sourceText: string; sources: string[]; places: number; question: string; reason: string; label: string; id: string }
 interface Assessed {
+  ghostCount: number;
   ghosts: Ghost[];
   components: Array<{ key: string; state: string; paise?: number; formatted?: string }>;
   total: { status: string; missing?: Array<{ key: string }>; paise?: number; formatted?: string };
@@ -21,7 +22,7 @@ const data = async <T>(p: Promise<{ ok: boolean }>): Promise<T> => {
 describe('assess_quote on Quote A (golden)', async () => {
   const out = await data<Assessed>(assessQuote({ path: A }));
   const has = (cat: string, ...re: RegExp[]): boolean =>
-    out.ghosts.some((g) => g.category === cat && (re.length === 0 || re.some((r) => r.test(g.sourceText))));
+    out.ghosts.some((g) => g.category === cat && (re.length === 0 || g.sources.some((t) => re.some((r) => r.test(t)))));
 
   it('returns ghosts G1, G2 and G4-G11', () => {
     expect(has('occupancy')).toBe(true); // G1
@@ -34,6 +35,16 @@ describe('assess_quote on Quote A (golden)', async () => {
     expect(has('contradiction', /check.?out/i, /10\s*am/i, /12[:.]00/i, /noon/i)).toBe(true); // G9
     expect(has('refund-risk')).toBe(true); // G10
     expect(has('vague-substitute', /similar/i)).toBe(true); // G11
+  });
+
+  it('counts merged ghosts and lists every wording of each', () => {
+    expect(out.ghostCount).toBe(16);
+    expect(out.ghosts).toHaveLength(16);
+    const occ = out.ghosts.filter((g) => g.category === 'occupancy');
+    expect(occ).toHaveLength(1);
+    expect(occ[0]!.places).toBe(3);
+    expect(occ[0]!.sources).toEqual(['2 Adults', '1 Double Bed', 'Total No. of adults (2)']);
+    expect(out.ghosts.filter((g) => g.category === 'missing-leg')).toHaveLength(1);
   });
 
   it('every ghost has wording, a reason, a question and a text label', () => {

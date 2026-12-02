@@ -65,14 +65,24 @@ export function ghostsFor(name: QuoteName): UiGhost[] {
   return newSession(loadFixture(name)).ghosts;
 }
 
+/** A merged ghost has several sources: it matches a golden check when ANY source matches the patterns. */
 export function checkGolden(name: QuoteName, golden: Golden, ghosts: UiGhost[] = ghostsFor(name)): GoldenResult {
-  const hit = ghosts.find(
-    (g) =>
-      golden.categories.includes(g.category) &&
-      (golden.patterns.length === 0 || golden.patterns.some((p) => p.test(g.sourceText))),
-  );
-  const snippet = hit ? hit.sourceText.replace(/\s+/g, ' ').slice(0, 60) : '';
-  return { golden, found: hit !== undefined, matched: hit ? `${hit.label}: “${snippet}${hit.sourceText.length > 60 ? '…' : ''}”` : null };
+  let source: string | null = null;
+  const hit = ghosts.find((g) => {
+    if (!golden.categories.includes(g.category)) return false;
+    if (golden.patterns.length === 0) {
+      source = g.sourceText;
+      return true;
+    }
+    const s = g.sources.find((x) => golden.patterns.some((p) => p.test(x.text)));
+    if (!s) return false;
+    source = s.text;
+    return true;
+  });
+  const text = source ?? '';
+  const snippet = text.replace(/\s+/g, ' ').slice(0, 60);
+  const places = hit && hit.sources.length > 1 ? ` (+${hit.sources.length - 1} more place${hit.sources.length === 2 ? '' : 's'} in the quote)` : '';
+  return { golden, found: hit !== undefined, matched: hit ? `${hit.label}: “${snippet}${text.length > 60 ? '…' : ''}”${places}` : null };
 }
 
 // ── Real-traveller checks (R1.1 to R1.11, .kiro/specs/edge-cases) ─────────────

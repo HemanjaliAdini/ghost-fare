@@ -139,6 +139,9 @@ export async function assessQuote(input: {
         label: g.label,
         category: g.category,
         sourceText: g.sourceText,
+        // Ghosts that ask the same question are merged; every wording stays in `sources`.
+        places: g.sources.length,
+        sources: g.sources.map((x) => x.text),
         reason: g.reason,
         question: g.question,
         status: g.status,

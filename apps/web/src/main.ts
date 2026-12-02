@@ -4,8 +4,18 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './styles.css';
 import './landing.css';
-import { formatINR, parseAmount } from '@ghost-fare/engine';
-import type { ComponentKey } from '@ghost-fare/engine';
+import {
+  formatINR,
+  parseAmount,
+  rankGhosts,
+  matchedPreferences,
+  budgetCheck,
+  parseBudget,
+  componentShortLabel,
+  PREF_KEYS,
+  PREF_LABEL,
+} from '@ghost-fare/engine';
+import type { ComponentKey, PrefKey, TripPreferences } from '@ghost-fare/engine';
 import quoteA from '@fixtures/quote-a.json';
 import quoteB from '@fixtures/quote-b.json';
 import { whatsappUrl } from './lib/whatsapp.js';
@@ -23,7 +33,8 @@ import {
   type Answer,
   type UiGhost,
 } from './lib/model.js';
-import { findPlacement, unplacedByPage, glyphSide, type PageWords, type Placement } from './lib/match.js';
+import { findPlacement, placeSources, firstPlacement, unplacedByPage, glyphSide, type PageWords, type Placement } from './lib/match.js';
+import { loadPrefs, savePrefs, budgetSentence, tripSummary } from './lib/prefs.js';
 import { loadPages, sliceCanvases, postExtract, ocrPages } from './lib/upload.js';
 import { loadErrorMessage, looksLikeTravelQuote, checkSliceSizes, NOT_A_QUOTE_MESSAGE } from './lib/upload-messages.js';
 import { h, fill, add, ghostIcon, wordmark } from './lib/dom.js';
@@ -49,7 +60,10 @@ interface Scan {
   pages: PageInfo[];
   /** null while OCR is still running */
   words: PageWords[] | null;
+  /** First placement found for each ghost (used to scroll to it and to order the reveal). */
   placements: Map<string, Placement | null>;
+  /** One placement per source of each ghost: a merged ghost has a marker on every source. */
+  sourcePlacements: Map<string, Array<Placement | null>>;
   selected: string | null;
   notice: string | null;
   /** Ghosts that have been summoned so far (drives the staggered reveal and the counter). */
@@ -72,6 +86,8 @@ interface Scan {
 }
 
 let scan: Scan | null = null;
+/** "Your trip": kept across quotes and saved in localStorage. */
+let prefs: TripPreferences = loadPrefs();
 const app = document.getElementById('app') as HTMLElement;
 const live = document.getElementById('live') as HTMLElement;
 const siteTop = document.getElementById('site-top') as HTMLElement;
@@ -231,6 +247,7 @@ function startScan(title: string, extraction: Extraction, pages: PageInfo[], wor
     pages,
     words,
     placements: new Map(),
+    sourcePlacements: new Map(),
     selected: null,
     notice,
     summoned: new Set(),
@@ -301,9 +318,12 @@ function summon(): void {
 function computePlacements(): void {
   if (!scan) return;
   scan.placements = new Map();
+  scan.sourcePlacements = new Map();
   if (!scan.words) return;
   for (const g of scan.session.ghosts) {
-    scan.placements.set(g.id, findPlacement(g.sourceText, scan.words, g.pageHint));
+    const each = placeSources(g.sources, scan.words);
+    scan.sourcePlacements.set(g.id, each);
+    scan.placements.set(g.id, firstPlacement(each));
   }
 }
 
@@ -435,31 +455,41 @@ function renderScan(): void {
         h(
           'div',
           { class: 'stage-wrap' },
+          // Nothing floats over the page. Legend and status sit in a bar above it, alerts in a shelf
+          // under the bar (the page shifts down while they show), actions and zoom in a dock below.
+          h(
+            'div',
+            { class: 'stage-top' },
+            h('aside', { class: 'ov-legend', id: 'legend', 'aria-label': 'Legend' }),
+            h(
+              'div',
+              { class: 'stage-tools' },
+              h('p', { class: 'chipbox ov-chip' }, h('span', { class: 'dot', style: '--c: var(--ecto)' }), `${sc.title} · priced for ${sc.session.sharedFor} sharing`),
+              h('div', { class: 'chipbox seg', role: 'group', 'aria-label': 'Show ghosts' }, seg('All', 'all'), seg('Open', 'open'), seg('Answered', 'answered')),
+            ),
+          ),
+          h('ul', { class: 'alerts', id: 'alerts', 'aria-live': 'polite', 'aria-label': 'Alerts' }),
           h(
             'div',
             { class: 'stage', id: 'stage', tabindex: '0', role: 'region', 'aria-label': `${sc.title}: quote pages with ghosts` },
             h('div', { id: 'pages' }),
           ),
-          h('aside', { class: 'ov ov-legend', id: 'legend', 'aria-label': 'Legend' }),
           h(
             'div',
-            { class: 'ov-tr' },
-            h('p', { class: 'ov ov-chip' }, h('span', { class: 'dot', style: '--c: var(--ecto)' }), `${sc.title} · priced for ${sc.session.sharedFor} sharing`),
-            h('div', { class: 'ov seg', role: 'group', 'aria-label': 'Show ghosts' }, seg('All', 'all'), seg('Open', 'open'), seg('Answered', 'answered')),
-            h('ul', { class: 'alerts', id: 'alerts', 'aria-live': 'polite', 'aria-label': 'Alerts' }),
-          ),
-          h(
-            'div',
-            { class: 'ov-actions' },
-            h('button', { class: 'btn big', type: 'button', onclick: showMessage }, ghostIcon(16), 'Draft message to agency'),
-            h('a', { class: 'btn big', href: '#seance' }, ghostIcon(16), 'Hold a séance'),
-          ),
-          h(
-            'div',
-            { class: 'ov-zoom', role: 'group', 'aria-label': 'Zoom' },
-            h('button', { type: 'button', 'aria-label': 'Zoom in', onclick: () => setZoom(sc.zoom + 0.15, false) }, '+'),
-            h('button', { type: 'button', 'aria-label': 'Zoom out', onclick: () => setZoom(sc.zoom - 0.15, false) }, '−'),
-            h('button', { type: 'button', 'aria-label': 'Fit width', onclick: () => setZoom(fitZoom(), true) }, 'Fit'),
+            { class: 'stage-dock' },
+            h(
+              'div',
+              { class: 'ov-actions' },
+              h('button', { class: 'btn big', type: 'button', onclick: showMessage }, ghostIcon(16), 'Draft message to agency'),
+              h('a', { class: 'btn big', href: '#seance' }, ghostIcon(16), 'Hold a séance'),
+            ),
+            h(
+              'div',
+              { class: 'ov-zoom', role: 'group', 'aria-label': 'Zoom' },
+              h('button', { type: 'button', 'aria-label': 'Zoom out', onclick: () => setZoom(sc.zoom - 0.15, false) }, '−'),
+              h('button', { type: 'button', 'aria-label': 'Zoom in', onclick: () => setZoom(sc.zoom + 0.15, false) }, '+'),
+              h('button', { type: 'button', 'aria-label': 'Fit width', onclick: () => setZoom(fitZoom(), true) }, 'Fit'),
+            ),
           ),
         ),
         h(
@@ -488,6 +518,7 @@ function renderScan(): void {
               h('button', { role: 'tab', id: `tab-${t.id}`, 'aria-controls': t.panel, type: 'button', onclick: () => setTab(t.id) }, t.title),
             ),
           ),
+          h('section', { class: 'trip', id: 'trip', 'aria-label': 'Your trip' }),
           h(
             'div',
             { class: 'rp-body' },
@@ -648,37 +679,43 @@ function renderPages(): void {
     const pinIds = new Set(unplaced.get(i) ?? []);
     const pageWords = sc.words?.find((w) => w.page === i)?.words ?? [];
     sc.session.ghosts.forEach((g, gi) => {
-      const pl = sc.placements.get(g.id) ?? null;
-      const placed = pl && pl.page === i;
-      if (placed && pl) {
+      // A merged ghost has one marker per source. Every marker selects the same ghost.
+      const each = sc.sourcePlacements.get(g.id) ?? [];
+      const here = each.map((pl, si) => ({ pl, si })).filter((x): x is { pl: Placement; si: number } => x.pl !== null && x.pl.page === i);
+      if (here.length > 0) {
         const label = ghostLabel(g);
         const claim = isClaimGhost(g);
         const pre = sc.summoned.has(g.id) ? '' : ' pre';
-        pl.rects.forEach((r, ri) => {
-          const first = ri === 0;
-          const right = (r.x0 + r.x1) / 2 / p.width > 0.55 ? ' anchor-right' : '';
-          const side = first ? ` glyph-${glyphSide(r, pageWords, p.width)}` : '';
-          const el = h(
-            first ? 'button' : 'span',
-            {
-              class: `mark tone-${toneOf(g.category)} ${grp(g)}${claim ? ' claim' : ''}${first ? ' first' : ''}${right}${side}${pre}`,
-              'data-ghost': g.id,
-              style: `left:${(r.x0 / p.width) * 100}%;top:${(r.y0 / p.height) * 100}%;width:${((r.x1 - r.x0) / p.width) * 100}%;height:${((r.y1 - r.y0) / p.height) * 100}%;--d:${(gi % 8) * 400}ms`,
-              ...(first
-                ? {
-                    type: 'button',
-                    'aria-label': markerAria(g, label),
-                    onclick: (e: Event) => select(g.id, e.currentTarget as HTMLElement),
-                  }
-                : { 'aria-hidden': 'true' }),
-            },
-            first ? h('span', { class: 'glyph' }, ghostIcon(20)) : null,
-            first
-              ? h('span', { class: 'chip' }, ghostIcon(), h('span', { class: 'lbl' }, label), h('span', { class: 'ban' }, '✓ Banished'))
-              : null,
-          );
-          wrap.append(el);
-        });
+        for (const { pl, si } of here) {
+          const src = g.sources[si]!;
+          const chipLabel = g.sources.length > 1 ? `${label} · ${si + 1} of ${g.sources.length}` : label;
+          pl.rects.forEach((r, ri) => {
+            const first = ri === 0;
+            const right = (r.x0 + r.x1) / 2 / p.width > 0.55 ? ' anchor-right' : '';
+            const side = first ? ` glyph-${glyphSide(r, pageWords, p.width)}` : '';
+            const el = h(
+              first ? 'button' : 'span',
+              {
+                class: `mark tone-${toneOf(g.category)} ${grp(g)}${claim ? ' claim' : ''}${first ? ' first' : ''}${right}${side}${pre}`,
+                'data-ghost': g.id,
+                'data-source': String(si),
+                style: `left:${(r.x0 / p.width) * 100}%;top:${(r.y0 / p.height) * 100}%;width:${((r.x1 - r.x0) / p.width) * 100}%;height:${((r.y1 - r.y0) / p.height) * 100}%;--d:${(gi % 8) * 400}ms`,
+                ...(first
+                  ? {
+                      type: 'button',
+                      'aria-label': markerAria(g, label, src.text, si),
+                      onclick: (e: Event) => select(g.id, e.currentTarget as HTMLElement),
+                    }
+                  : { 'aria-hidden': 'true' }),
+              },
+              first ? h('span', { class: 'glyph' }, ghostIcon(20)) : null,
+              first
+                ? h('span', { class: 'chip' }, ghostIcon(), h('span', { class: 'lbl' }, chipLabel), h('span', { class: 'ban' }, '✓ Banished'))
+                : null,
+            );
+            wrap.append(el);
+          });
+        }
       } else if (pinIds.has(g.id)) {
         pins.append(
           h(
@@ -713,8 +750,8 @@ function renderPages(): void {
 
 const grp = (g: UiGhost): string => `grp-${groupOf(g.category)}`;
 
-const markerAria = (g: UiGhost, label: string): string =>
-  `${g.status === 'open' ? 'Ghost' : 'Banished ghost'}: ${label}. "${g.sourceText.slice(0, 80)}". Open details.`;
+const markerAria = (g: UiGhost, label: string, text: string, index: number): string =>
+  `${g.status === 'open' ? 'Ghost' : 'Banished ghost'}: ${label}${g.sources.length > 1 ? `, place ${index + 1} of ${g.sources.length}` : ''}. "${text.slice(0, 80)}". Open details.`;
 
 function refreshGhostStates(): void {
   if (!scan) return;
@@ -733,7 +770,10 @@ function refreshGhostStates(): void {
       const hide = sc.filter === 'open' ? g.status !== 'open' : sc.filter === 'answered' ? g.status === 'open' : false;
       el.classList.toggle('is-filtered', hide);
     }
-    if (el.matches('button.mark')) el.setAttribute('aria-label', markerAria(g, ghostLabel(g)));
+    if (el.matches('button.mark')) {
+      const si = Number(el.dataset.source ?? '0');
+      el.setAttribute('aria-label', markerAria(g, ghostLabel(g), g.sources[si]?.text ?? g.sourceText, si));
+    }
   });
 }
 
@@ -819,6 +859,7 @@ function renderGhostPanel(focus: boolean): void {
     }
     apply({ kind: 'amount', paise: parsed.paise });
   };
+  const matches = matchedPreferences(g, prefs);
   const statusText =
     g.status === 'open' ? (g.unclear ? 'Open: the agency’s answer was unclear' : 'Open') : g.status === 'answered' ? 'Answered' : 'Confirmed included';
   const statusClass = g.status === 'open' ? (g.unclear ? 'p-amber' : 'p-teal') : 'p-green';
@@ -835,8 +876,14 @@ function renderGhostPanel(focus: boolean): void {
         h('button', { class: 'btn small ghosty', type: 'button', onclick: closePanel }, 'Close'),
       ),
       h('p', {}, h('span', { class: `st ${statusClass}` }, statusText)),
-      h('h3', {}, 'What the quote says'),
-      h('blockquote', {}, g.sourceText),
+      g.sources.length > 1
+        ? h('p', { class: 'places' }, `${g.sources.length} places in the quote`)
+        : null,
+      matches.length > 0
+        ? h('p', { class: 'matters' }, h('span', { class: 'st p-teal' }, 'Matters for you'), ` ${matches.map((k) => PREF_LABEL[k]).join(', ')}`)
+        : null,
+      h('h3', {}, g.sources.length > 1 ? 'What the quote says, in each place' : 'What the quote says'),
+      ...g.sources.map((src) => h('blockquote', {}, src.text)),
       pl === null
         ? h(
             'p',
@@ -903,6 +950,83 @@ function renderAll(): void {
   renderIndex();
   renderAsk();
   renderGhostPanel(false);
+  renderTrip();
+}
+
+// ── Your trip ─────────────────────────────────────────────────────────────────
+
+let tripOpen = false;
+
+/** Change a preference, save it, and refresh everything it touches. Never hides a ghost. */
+function setPrefs(next: TripPreferences, message: string): void {
+  prefs = next;
+  const saved = savePrefs(prefs);
+  renderTrip();
+  if (scan) {
+    renderIndex();
+    renderBar();
+    renderTotal();
+  }
+  announce(saved ? message : `${message} Your browser would not save it, so it will reset when you close the page.`);
+}
+
+/**
+ * "Your trip": four toggles that move the ghosts that matter to you to the top of the queue,
+ * and an optional budget. Personalisation only: no ghost is hidden and no price is added.
+ */
+function renderTrip(): void {
+  const host = document.getElementById('trip');
+  if (!host) return;
+  const err = h('p', { class: 'error', role: 'alert' });
+  const budget = h('input', {
+    id: 'budget',
+    type: 'text',
+    inputmode: 'decimal',
+    autocomplete: 'off',
+    placeholder: 'e.g. 2,50,000',
+    'aria-describedby': 'budget-help',
+    value: prefs.budgetPaise === null ? '' : prefs.budgetPaise % 100 === 0 ? String(prefs.budgetPaise / 100) : (prefs.budgetPaise / 100).toFixed(2),
+  }) as HTMLInputElement;
+  const toggle = (key: PrefKey): HTMLElement =>
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'tog',
+        'aria-pressed': String(prefs[key]),
+        onclick: () => setPrefs({ ...prefs, [key]: !prefs[key] }, `${PREF_LABEL[key]} is now ${prefs[key] ? 'off' : 'on'}. Ghosts that matter for you come first.`),
+      },
+      PREF_LABEL[key],
+    );
+  const details = h(
+    'details',
+    { ontoggle: (e: Event) => (tripOpen = (e.currentTarget as HTMLDetailsElement).open) },
+    h('summary', {}, h('span', { class: 'trip-t' }, 'Your trip'), h('span', { class: 'trip-s' }, tripSummary(prefs, PREF_LABEL))),
+    h('div', { class: 'togs', role: 'group', 'aria-label': 'What matters to you' }, ...PREF_KEYS.map(toggle)),
+    h(
+      'form',
+      {
+        class: 'budget-form',
+        onsubmit: (e: Event) => {
+          e.preventDefault();
+          const parsed = parseBudget(budget.value);
+          if (!parsed.ok) {
+            err.textContent = parsed.message;
+            budget.focus();
+            return;
+          }
+          err.textContent = '';
+          setPrefs({ ...prefs, budgetPaise: parsed.paise }, parsed.paise === null ? 'Budget cleared.' : `Budget set to ${formatINR(parsed.paise)}.`);
+        },
+      },
+      h('label', { for: 'budget' }, 'My budget (₹)'),
+      h('p', { id: 'budget-help', class: 'fine' }, 'Optional. Compared with the true total once every cost is known.'),
+      h('div', { class: 'budget-row' }, budget, h('button', { class: 'btn small', type: 'submit' }, 'Save')),
+      err,
+    ),
+  ) as HTMLDetailsElement;
+  if (tripOpen) details.setAttribute('open', '');
+  fill(host, details);
 }
 
 let shownCount = -1;
@@ -921,6 +1045,7 @@ function renderBar(): void {
     { class: 'st p-teal', id: 'badge' },
     'text' in state ? state.text : `${state.open} ghost${state.open === 1 ? '' : 's'}`,
   );
+  const bar = budgetSentence(budgetCheck(total, prefs.budgetPaise));
   const pills = document.getElementById('pills');
   if (pills) {
     fill(
@@ -929,6 +1054,7 @@ function renderBar(): void {
       sc.session.ghosts.length > 0 ? h('span', { class: 'st p-green' }, `${banished} banished`) : null,
       h('span', { class: `st ${unknown > 0 ? 'p-amber' : 'p-green'}` }, `${unknown} unknown cost${unknown === 1 ? '' : 's'}`),
       h('span', { class: 'st', id: 'bar-total' }, total.status === 'complete' ? `Total ${formatINR(total.totalPaise)}` : 'Total pending'),
+      bar ? h('span', { class: `st p-${bar.tone}`, id: 'bar-budget' }, bar.text) : null,
     );
     if (open !== shownCount) pulse(first, 'tick', 300);
   }
@@ -941,10 +1067,10 @@ function renderBar(): void {
       h('li', { class: 'lg' }, h('span', { class: 'dot', style: `--c: ${color}` }), h('span', {}, text), h('span', { class: 'n' }, String(n)));
     fill(
       legend,
-      h('h2', {}, 'Legend'),
+      h('h2', { class: 'sr-only' }, 'Legend'),
       h(
         'ul',
-        { style: 'list-style:none;margin:0;padding:0;display:grid;gap:4px' },
+        { class: 'lg-list' },
         row('var(--amber)', 'Costs not priced', count('costs')),
         row('var(--ecto)', 'Conditions', count('conditions')),
         row('var(--red)', 'Claims vs fine print', count('claims')),
@@ -1041,20 +1167,23 @@ function renderTotal(): void {
     } else {
       sc.counted.delete(c.key);
       const inc = c.state.kind === 'included';
-      value = h('span', { class: `val ${inc ? '' : 'unk'}` }, inc ? 'Included' : 'Not priced yet');
+      value = h('span', { class: `val ${inc ? '' : 'unk'}` }, inc ? 'Included' : 'Not priced');
       state = h('span', { class: `st ${inc ? 'p-green' : 'p-amber'}` }, inc ? 'Included' : 'Unknown');
     }
     const key = c.key;
+    // One short line per component. The full label is the tooltip and is read out by screen readers.
+    const short = componentShortLabel(key);
+    const full = h('span', { class: 'sr-only' }, c.label === short ? '' : `. ${c.label}`);
     const name =
       c.state.kind === 'unknown'
-        ? h('button', { class: 'linkish', type: 'button', onclick: (e: Event) => openComponent(key, e.currentTarget as HTMLElement) }, c.label)
-        : h('span', {}, c.label);
+        ? h('button', { class: 'linkish', type: 'button', title: c.label, onclick: (e: Event) => openComponent(key, e.currentTarget as HTMLElement) }, short, full)
+        : h('span', { title: c.label }, short, full);
     return h(
       'tr',
       { class: `s-${c.state.kind}` },
-      h('td', { class: 'comp' }, name, key === 'tcs' ? h('span', { class: 'note' }, 'recoverable when you file your income tax return') : null),
-      h('td', {}, state),
-      h('td', {}, value),
+      h('td', { class: 'comp' }, name),
+      h('td', { class: 'cell-state' }, state),
+      h('td', { class: 'cell-amt' }, value),
     );
   });
 
@@ -1071,6 +1200,7 @@ function renderTotal(): void {
     sc.revealed = false;
   }
 
+  const budget = budgetSentence(budgetCheck(total, prefs.budgetPaise));
   const foot =
     total.status === 'complete'
       ? h('td', { class: 'val ready' }, formatINR(total.totalPaise))
@@ -1101,10 +1231,18 @@ function renderTotal(): void {
         'table',
         { class: 'ledger-table' },
         h('caption', { class: 'sr-only' }, 'True total, one row per cost'),
-        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Component'), h('th', { scope: 'col' }, 'State'), h('th', { scope: 'col' }, 'Amount'))),
+        h(
+          'colgroup',
+          {},
+          h('col', { class: 'c-comp' }),
+          h('col', { class: 'c-state' }),
+          h('col', { class: 'c-amt' }),
+        ),
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Component'), h('th', { scope: 'col', class: 'cell-state' }, 'State'), h('th', { scope: 'col', class: 'cell-amt' }, 'Amount'))),
         h('tbody', {}, ...rows),
         h('tfoot', {}, h('tr', {}, h('td', { colspan: '2' }, 'True solo total'), foot)),
       ),
+      budget ? h('p', { class: `budget b-${budget.tone}`, role: 'status' }, budget.text) : null,
       total.status === 'complete'
         ? h('p', { class: 'fine' }, 'Every part has a confirmed amount or is confirmed as included.')
         : h(
@@ -1152,7 +1290,8 @@ function renderIndex(): void {
   const sc = scan;
   const panel = document.getElementById('index-panel') as HTMLElement;
   const groups = GROUPS.map((grp2) => {
-    const gs = sc.session.ghosts.filter((g) => groupOf(g.category) === grp2.id);
+    // "Your trip" puts the ghosts that matter for you first inside each group. None is hidden.
+    const gs = rankGhosts(sc.session.ghosts.filter((g) => groupOf(g.category) === grp2.id), prefs);
     if (gs.length === 0) return null;
     return h(
       'div',
@@ -1164,6 +1303,7 @@ function renderIndex(): void {
         ...gs.map((g) => {
           const text = g.sourceText.length > 56 ? g.sourceText.slice(0, 56).trimEnd() + '…' : g.sourceText;
           const answered = g.status !== 'open';
+          const matters = matchedPreferences(g, prefs);
           return h(
             'li',
             {},
@@ -1183,6 +1323,10 @@ function renderIndex(): void {
               h('span', { class: 'ix-title' }, ghostLabel(g)),
               h('span', { class: `st ${answered ? 'p-green' : g.unclear ? 'p-amber' : ''}` }, answered ? 'Answered' : g.unclear ? 'Unclear' : 'Open'),
               h('span', { class: 'ix-src' }, `“${text}”`),
+              g.sources.length > 1 ? h('span', { class: 'ix-more' }, `${g.sources.length} places in the quote`) : null,
+              matters.length > 0
+                ? h('span', { class: 'ix-matters', title: matters.map((k) => PREF_LABEL[k]).join(', ') }, 'Matters for you')
+                : null,
             ),
           );
         }),

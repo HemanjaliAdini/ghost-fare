@@ -49,8 +49,12 @@ export function buildRealTravellerReport(): { markdown: string; firing: number; 
       if (!r.fires) continue;
       firing++;
       for (const g of r.ghosts) {
-        const merged = g.pageHint !== null && c.rule === 'R1.9' ? ' (merged into the existing price-change ghost)' : '';
-        rows.push(`| ${c.rule} | ${esc(c.description)} | ${q.title} | “${esc(snippet(g.sourceText))}”${merged} |`);
+        // A merged ghost lists every source, so the table still shows each place the rule cites.
+        // R1.9 is attached to the price-change ghost's first wording only; its other sources come from the model.
+        for (const src of c.rule === 'R1.9' ? g.sources.slice(0, 1) : g.sources) {
+          const merged = g.pageHint !== null && c.rule === 'R1.9' ? ' (merged into the existing price-change ghost)' : '';
+          rows.push(`| ${c.rule} | ${esc(c.description)} | ${q.title} | “${esc(snippet(src.text))}”${merged} |`);
+        }
       }
     }
   }

@@ -94,7 +94,24 @@ export {
   openGhosts,
   buildAskMessage,
 } from './session.js';
-export type { CandidateGhostIn, Extraction, UiGhost, Session, Answer } from './session.js';
+export type { CandidateGhostIn, Extraction, UiGhost, GhostSource, Session, Answer } from './session.js';
+
+export { mergeGhosts, mergeKey, sourcesOf } from './merge.js';
 
 export { buildSeance, shortName, describeItem, isCheckoutDay, headlineFor } from './seance.js';
 export type { QuoteIn, Mark, TimelineEntry, TimelineDay, Summary, Seance } from './seance.js';
+
+
+export { componentShortLabel } from './session.js';
+
+export {
+  PREF_KEYS,
+  PREF_LABEL,
+  DEFAULT_PREFERENCES,
+  normalisePreferences,
+  parseBudget,
+  matchedPreferences,
+  rankGhosts,
+  budgetCheck,
+} from './preferences.js';
+export type { PrefKey, TripPreferences, BudgetCheck } from './preferences.js';

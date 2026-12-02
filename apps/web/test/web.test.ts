@@ -5,7 +5,7 @@ import {
   newSession, answerGhost, answerComponent, computeTotal, buildAskMessage, openGhosts, parseRupees,
   type Extraction,
 } from '../src/lib/model.js';
-import { findPlacement, unplacedByPage, glyphSide, type PageWords, type Placement } from '../src/lib/match.js';
+import { findPlacement, placeSources, firstPlacement, unplacedByPage, glyphSide, type PageWords, type Placement } from '../src/lib/match.js';
 
 const load = (n: string): Extraction => JSON.parse(readFileSync(`fixtures/${n}.json`, 'utf8')) as Extraction;
 const words = (q: string): PageWords[] => JSON.parse(readFileSync(`apps/web/public/samples/${q}/words.json`, 'utf8')) as PageWords[];
@@ -45,8 +45,9 @@ describe('session', () => {
 
   it('answering a ghost updates its component once and fades siblings', () => {
     let s = newSession(ex);
-    const legs = s.ghosts.filter((g) => g.category === 'missing-leg');
-    expect(legs.length).toBeGreaterThan(1);
+    const legs = s.ghosts.filter((g) => g.category === 'missing-leg' && g.componentKey === 'tickets');
+    expect(legs).toHaveLength(1); // the two Shinkansen pickups are one merged ghost
+    expect(legs[0]!.sources.length).toBeGreaterThan(1);
     s = answerGhost(s, legs[0]!.id, { kind: 'amount', paise: 500000 });
     expect(s.ghosts.filter((g) => g.componentKey === 'tickets').every((g) => g.status === 'answered')).toBe(true);
     expect(s.components.find((c) => c.key === 'tickets')?.state).toEqual({ kind: 'amount', paise: 500000 });
@@ -81,8 +82,22 @@ describe('placement on sample pages', () => {
   it('places most ghosts of quote A on the page wording', () => {
     const s = newSession(load('quote-a'));
     const w = words('quote-a');
-    const placed = s.ghosts.filter((g) => findPlacement(g.sourceText, w, g.pageHint) !== null);
+    const placed = s.ghosts.filter((g) => g.sources.some((x) => findPlacement(x.text, w, x.pageHint) !== null));
     expect(placed.length / s.ghosts.length).toBeGreaterThan(0.6);
+  });
+
+  it('a merged ghost gets one placement per source, and a marker on each source that was found', () => {
+    const s = newSession(load('quote-a'));
+    const w = words('quote-a');
+    const occ = s.ghosts.find((g) => g.category === 'occupancy')!;
+    const placed = placeSources(occ.sources, w);
+    expect(placed).toHaveLength(3);
+    expect(placed.filter((p) => p !== null).length).toBeGreaterThanOrEqual(2);
+    // The three wordings sit in different places on the quote.
+    const spots = new Set(placed.filter((p): p is Placement => p !== null).map((p) => `${p.page}:${Math.round(p.rects[0]!.y0)}`));
+    expect(spots.size).toBe(placed.filter((p) => p !== null).length);
+    expect(firstPlacement([null, ...placed])).toBe(placed.find((p) => p !== null));
+    expect(firstPlacement([null, null])).toBeNull();
   });
 
   it('returns null for wording that is not on the page', () => {
@@ -148,7 +163,7 @@ describe('ghost pinning', () => {
     for (const q of ['quote-a', 'quote-b', 'quote-c']) {
       const s = newSession(load(q));
       const w = words(q);
-      const placements = new Map(s.ghosts.map((g) => [g.id, findPlacement(g.sourceText, w, g.pageHint)] as const));
+      const placements = new Map(s.ghosts.map((g) => [g.id, firstPlacement(placeSources(g.sources, w))] as const));
       const pinned = new Set([...unplacedByPage(s.ghosts, placements, w.length).values()].flat());
       for (const g of s.ghosts) expect(pinned.has(g.id), `${q}: ${g.sourceText}`).toBe(placements.get(g.id) === null);
     }
@@ -156,8 +171,9 @@ describe('ghost pinning', () => {
 
   it('"1 Double Bed" is placed even when OCR drops the leading 1', () => {
     const s = newSession(load('quote-a'));
-    const g = s.ghosts.find((x) => x.sourceText === '1 Double Bed')!;
-    expect(findPlacement(g.sourceText, words('quote-a'), g.pageHint)).not.toBeNull();
+    const g = s.ghosts.find((x) => x.sources.some((y) => y.text === '1 Double Bed'))!;
+    const src = g.sources.find((y) => y.text === '1 Double Bed')!;
+    expect(findPlacement(src.text, words('quote-a'), src.pageHint)).not.toBeNull();
   });
 });
 

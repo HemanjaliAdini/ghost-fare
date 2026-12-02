@@ -408,11 +408,15 @@ describe('R1.12 de-duplication and idempotence', () => {
 
   it.each(QUOTES)('$n: feeding the session ghosts back in as candidates adds nothing (idempotent)', ({ ex }) => {
     const once = buildGhosts(ex);
+    // Every source of every merged ghost goes back in as its own candidate.
     const again = buildGhosts({
       ...ex,
-      candidateGhosts: once.map((g) => ({ category: g.category, sourceText: g.sourceText, sliceIndex: 0, reason: g.reason })),
+      candidateGhosts: once.flatMap((g) => g.sources.map((s) => ({ category: g.category, sourceText: s.text, sliceIndex: 0, reason: g.reason }))),
     });
-    expect(again.map((g) => `${g.category}|${g.sourceText}`).sort()).toEqual(once.map((g) => `${g.category}|${g.sourceText}`).sort());
+    // A model candidate on the same wording as a rule ghost takes its place (it merges into its
+    // category's group), so compare the wording the quote shows, not which ghost carries it.
+    const wording = (gs: typeof once): string[] => [...new Set(gs.flatMap((g) => g.sources.map((s) => `${g.category}|${s.text}`)))].sort();
+    expect(wording(again)).toEqual(wording(once));
   });
 
   it.each(QUOTES)('$n: edge rules add nothing for what G2, G6, G7 and G10 already cover', ({ ex }) => {

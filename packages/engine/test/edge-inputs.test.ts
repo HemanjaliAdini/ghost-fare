@@ -541,15 +541,27 @@ describe('R2.7 the message to the agency carries no personal data', () => {
 
   it('property: no phone number, e-mail or URL survives scrubbing', () => {
     const phone = fc.stringOf(fc.constantFrom(...'0123456789'), { minLength: 10, maxLength: 12 });
+    // A number right after a whole-word currency marker ("Rs 9876543210", "INR", ₹, ¥) is money by
+    // design and is kept, so the generator must not end the noise with one.
+    const endsWithCurrency = (t: string): boolean => /(?:₹|¥|(?<![\p{L}\d])(?:rs\.?|inr))\s*$/iu.test(t);
     fc.assert(
-      fc.property(fc.string({ maxLength: 20 }).filter((t) => !/[\d@]/.test(t)), phone, fc.constantFrom('', '+91 ', '+81-'), (noise, digits, cc) => {
-        const out = scrubPersonal(`${noise} ${cc}${digits} ${noise}`);
-        expect(out).not.toContain(digits);
-        const mail = scrubPersonal(`${noise} a${digits}@mail.example.com ${noise}`);
-        expect(mail).not.toContain('@');
-      }),
-      { numRuns: 200 },
+      fc.property(
+        fc.string({ maxLength: 20 }).filter((t) => !/[\d@]/.test(t) && !endsWithCurrency(t)),
+        phone,
+        fc.constantFrom('', '+91 ', '+81-'),
+        (noise, digits, cc) => {
+          const out = scrubPersonal(`${noise} ${cc}${digits} ${noise}`);
+          expect(out).not.toContain(digits);
+          const mail = scrubPersonal(`${noise} a${digits}@mail.example.com ${noise}`);
+          expect(mail).not.toContain('@');
+        },
+      ),
+      // Fixed seed: the same inputs on every run, so the test cannot flake.
+      { numRuns: 500, seed: 20261202 },
     );
+    // The case the generator found: a word that merely ends in "rs" is not a currency marker.
+    expect(scrubPersonal('yours 9876543210')).not.toContain('9876543210');
+    expect(scrubPersonal('Rs 9876543210')).toBe('Rs 9876543210');
   });
 
   it('property: scrubbing is idempotent', () => {

@@ -1,0 +1,167 @@
+I'll start with the workspace-redesign spec and the repo layout.
+[tool] Reading listing .kiro, requirements.md:1, design.md:1, tasks.md:1
+[tool] Generating codebase overview
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading types.ts:1, ghost.ts:1, index.ts:1, session.ts:1, privacy.ts:1
+[tool] status: Completed
+[tool] Searching for 'no phone number' in edge-inputs.test.ts
+[tool] Reading golden.ts:1, report.ts:1, tools.ts:1, package.json:1
+[tool] status: Completed
+[tool] status: Completed
+Now the flaky test and the web app's main.ts.
+[tool] Reading edge-inputs.test.ts:501-570
+[tool] Reading main.ts:1-700
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > /tmp/probe.test.ts <<'EOF' import fc from 'fast-check'; import { it } from 'vitest'; import { scrubPersonal } from '/Users/hemanjaliadini/Ghost...
+[tool] status: Completed
+[tool] Editing privacy.ts
+[tool] Editing edge-inputs.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -i "s#fc.string({ maxLength: 20 }).filter((t) => !/\[\\\\d@\]/.test(t))#fc.string({ maxLength: 20 }).filter((t) => !/[\\\\d@]/.test(t) \&\& !/(?:...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > packages/engine/test/zz-probe.test.ts <<'EOF' import fc from 'fast-check'; import { it } from 'vitest'; import { scrubPersonal } from '../src/p...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -i '' 's/const before = whole.slice(Math.max(0, offset - 4), offset);/const before = whole.slice(0, offset);/' packages/engine/src/privacy.ts && ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > scripts/zz-dump.ts <<'EOF' import { newSession } from '../packages/engine/src/session.js'; import { readFileSync } from 'node:fs'; for (const n...
+[tool] status: Completed
+[tool] Reading main.ts:701-1320
+[tool] Searching for 'unplacedByPage|placements|sourceText' in web
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading match.ts:136, haunt.ts:1, model.ts:1, web.test.ts:61-170
+[tool] Searching for 'R1\.2|Are entry tickets' in edge-rules.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading edge-rules.ts:101-140
+[tool] Searching for '\.sourceText|session\.ghosts|\.ghosts\.length|ghostCount' in Ghost-Fare
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating merge.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/engine/src && python3 - <<'EOF' import re p='session.ts' s=open(p).read() s=s.replace("import { makeGhost, resetGhostCounter } from './ghost.js...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > scripts/zz-dump.ts <<'EOF' import { newSession } from '../packages/engine/src/session.js'; import { readFileSync } from 'node:fs'; for (const n...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/golden-tests/src && python3 - <<'EOF' p='golden.ts' s=open(p).read() old=s[s.index("export function checkGolden"):s.index("// ── Real-trave...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/golden-tests/src && python3 - <<'EOF' p='report.ts' s=open(p).read() s=s.replace("for (const src of g.sources) {","// R1.9 is attached to the p...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run 2>&1 | grep -E "FAIL|AssertionError|Error:" | head; sed -n 380,420p packages/engine/test/edge-rules.test.ts; sed -n 40,60p apps/web/te...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' p='packages/engine/test/edge-rules.test.ts' s=open(p).read() old=s[s.index(" it.each(QUOTES)('$n: feeding the session ghosts back i...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web && wc -l src/styles.css && grep -nE "^\.(ov|stage|alerts|alert|ws|ledger|rail|rpanel|rp-|seg|page|pins|ix|q-)|^@media|#pages|ledger-table|\.com...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web && sed -n 1,30p src/styles.css; echo ------; sed -n 160,215p src/styles.css; echo -----; sed -n 280,434p src/styles.css; echo ----; cat test/cs...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -n 1,60p packages/engine/src/money.ts; grep -rn "recoverable\|Land package (one" apps packages --include=*.ts -l | head; grep -n "ledger\|tcs" -i...
+[tool] status: Completed
+[tool] Creating preferences.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/engine/src && grep -n "MAX_AMOUNT_PAISE" money.ts | head -3 && python3 - <<'EOF' p='preferences.ts' s=open(p).read() s=s.replace("import { pars...
+[tool] status: Completed
+[tool] Creating merge.test.ts
+[tool] Creating preferences.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run packages/engine packages/golden-tests 2>&1 | grep -vE "^\s*$|CJS" | tail -50
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' p='packages/engine/test/edge-rules.test.ts' s=open(p).read() s=s.replace(""" const shape = (gs: typeof once): string[] => gs.map((g...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' p='packages/mcp/src/tools.ts' s=open(p).read() s=s.replace(""" sourceText: g.sourceText, reason: g.reason,""",""" sour...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -n 1,50p packages/mcp/test/tools.test.ts; grep -rn "sourceText\|ghosts" packages/mcp/src/schemas.ts power/ghost-audit 2>/dev/null | head
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' p='packages/mcp/test/tools.test.ts' s=open(p).read() s=s.replace("interface Ghost { category: string; sourceText: string;","interfa...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web && python3 - <<'EOF' p='src/lib/match.ts' s=open(p).read() s=s.replace("""/** * Which ghosts get a "wording not found" pin""","""/** Where each...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web && grep -n "sourceText\|placements\|\.ghosts\.length\|ov-tr\|ov-legend\|ov-zoom\|ov-actions\|\.ov\b" src/main.ts
+[tool] status: Completed
+[tool] Creating prefs.ts
+[tool] Creating prefs.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && cat > /tmp/patch_main.py <<'PYEOF' p='main.ts' s=open(p).read() def rep(old,new,count=1): global s assert s.count(old)>=1, old[:70] s...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && grep -n "sc.session.ghosts.forEach((g, gi)" main.ts && sed -n 662,740p main.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && cat > /tmp/patch2.py <<'PYEOF' p='main.ts' s=open(p).read() def rep(old,new): global s assert s.count(old)==1, (s.count(old), old[:80]) ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && cat > /tmp/patch3.py <<'PYEOF' p='main.ts' s=open(p).read() def rep(old,new): global s assert s.count(old)==1, (s.count(old), old[:80]) ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && cat > /tmp/patch4.py <<'PYEOF' p='main.ts' s=open(p).read() def rep(old,new): global s assert s.count(old)==1, (s.count(old), old[:80]) ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && cat > /tmp/patch5.py <<'PYEOF' p='main.ts' s=open(p).read() start=s.index(" h(\n 'div',\n { class: 'stage', id: 's...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && cat > /tmp/patch6.py <<'PYEOF' p='main.ts' s=open(p).read() def rep(old,new): global s assert s.count(old)==1, (s.count(old), old[:80]) ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && cat > /tmp/patch7.py <<'PYEOF' p='main.ts' s=open(p).read() def rep(old,new): global s assert s.count(old)==1, (s.count(old), old[:80]) ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && sed -n 1,40p lib/dom.ts && cat > /tmp/patch8.py <<'PYEOF' p='main.ts' s=open(p).read() def rep(old,new): global s assert s.count(old)==1...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && python3 - <<'EOF' p='main.ts' s=open(p).read() old="value: prefs.budgetPaise === null ? '' : String(Math.floor(prefs.budgetPaise / 100))...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -i '' 's/ words: readonly PageWords\[\],\n): Array<Placement/XX/' apps/web/src/lib/match.ts && python3 - <<'EOF' p='apps/web/src/lib/match.ts' s=...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && cat > /tmp/patch_css.py <<'PYEOF' p='styles.css' s=open(p).read() a=s.index("/* ── Stage ── */") b=s.index("/* ── Ghost mark...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web && python3 - <<'EOF' p='test/css.test.ts' s=open(p).read() def rep(old,new): global s assert s.count(old)==1, old s=s.replace(old,new) rep("...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && ls node_modules | grep -iE "playwright|puppeteer|jsdom|happy-dom" ; ls "/Applications" | grep -iE "chrome|chromium|edge|brave" ; which chromium googl...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npm run build 2>&1 | tail -15
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && (npm run preview -- --port 4173 > /tmp/preview.log 2>&1 &) ; sleep 3; cat /tmp/preview.log | tail -5; mkdir -p /tmp/shots; CH="/Applications/Google C...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && curl -s -o /dev/null -w "%{http_code}\n" http://localhost:4173/; cat apps/web/package.json | grep -n "preview\|\"dev\""; ls apps/web/dist | head
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && pkill -f "vite preview"; sleep 1; (cd apps/web && nohup npx vite preview --port 4173 > /tmp/preview.log 2>&1 &); sleep 3; curl -s -o /dev/null -w "%{...
+[tool] status: Completed
+[tool] Reading image /tmp/shots/a-1280.png
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && grep -rn "Not priced yet" apps packages --include=*.ts | grep -v "^apps/web/dist" ; sed -i '' "s/'Not priced yet'/'Not priced'/" apps/web/src/main.ts...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npm run build >/dev/null 2>&1; CH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"; "$CH" --headless=new --disable-gpu --hide-scrollbar...
+[tool] status: Completed
+[tool] Running: ls -la /tmp/shots/ /private/tmp/shots 2>&1 | head
+[tool] status: Completed
+Files exist; retrying the read.
+[tool] Reading image /private/tmp/shots/a2.png, /private/tmp/shots/a360.png
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && pkill -f "vite preview"; mkdir -p .kiro/specs/polish-and-preferences && cd .kiro/specs/polish-and-preferences && cat > requirements.md <<'EOF' # Poli...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && grep -n "^#\|^| Ghost |\|^| Rule |\|^Found\|rule and quote pairs" docs/golden-report.md | head -20; grep -n "^| Ghost |\|^Found 31\|^| Rule |\|rule a...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'EOF' r=open('README.md').read().split('\n'); g=open('docs/golden-report.md').read().split('\n') # README lines 40..74 (1-based) <- repor...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && grep -n "Ghosts that ask the same" README.md
+[tool] status: Completed
+All five points are done and ticked in `.kiro/specs/polish-and-preferences/` (requirements, design, tasks). `npm test` passed twice (623 tests, 32 files). `npm run typecheck`, `npm run build` and `npm run test:summary` pass, and `docs/golden-report.md` is rebuilt. Golden coverage is still 31 of 31.
+
+The one task left unticked is a manual pass at 360px. A headless Chrome screenshot at 360px looked clipped, but Chrome enforces a minimum window width, so I couldn't check it from the CLI. The 1280×720 screenshot looks right: the page is uncovered and the True total table is on one line per row.
+
+**Ghost counts after merging**
+
+| Quote | Before | After |
+|---|---|---|
+| A | 27 | 16 |
+| B | 23 | 15 |
+| C | 38 | 19 |
+
+- **Merging:** The new `packages/engine/src/merge.ts` merges ghosts that have the same category and the same question, meaning the same price component or the same rule. Quote A now shows one "Shared-room price" ghost with 3 places and one "Journey not priced" ghost with 2.
+  - Contradictions never merge, since each is a different statement.
+  - Property tests cover idempotence, no lost sources and no cross-category merges. `assess_quote` also lists `sources` and `places` per ghost.
+  - Markers appear on every source location, all selecting the same ghost, and the detail panel says "N places in the quote".
+- **"Not included" is still 4 rows on Quote A.** Airfare, the exclusions line, meals and insurance each ask a different question, so I kept them separate. Say if you want them folded into one.
+- **Layout:** I stopped floating anything over the page. The legend and status chip sit in a bar above it, alerts in a shelf under the bar, and the draft/séance buttons and zoom in a dock below. The page shifts down while an alert shows, and alerts still auto-dismiss after 6s. The zoom buttons are now a horizontal row instead of stacked, which departs from R6.2 of the workspace spec.
+- **True total:** The table now has three columns with short labels ("Land package", "TCS (recoverable)"). Amounts are right-aligned in mono. The full label is a tooltip and screen-reader text, and the long TCS note appears once, under the table. The "Not priced yet" amount text is now "Not priced".
+- **Your trip:** A collapsed card under the panel tabs holds the four toggles and "My budget (₹)". Toggles reorder each queue group and mark ghosts "Matters for you", and never hide any. The budget line reads "Within budget by ₹X", "Over budget by ₹X" or "Budget check waits for N unknown costs", and a pill in the top bar shows the same. Preferences persist in localStorage, and ranking and budget maths have tests.
+- **Flaky test:** The generator found a real scrubber gap. A word ending in "rs" or "inr" (for example "yours 9876543210") was treated as a currency marker, so the phone number survived. The marker must now be a whole word. The test uses a fixed seed and avoids noise that ends in a currency marker, because "Rs 9876543210" is kept as money by design. I probed 300,000 runs after the fix with no failure.
+
+I also updated the README golden tables to match the merged ghosts.

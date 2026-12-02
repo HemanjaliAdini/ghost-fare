@@ -10,6 +10,7 @@ import { parseOccupancy } from './occupancy.js';
 import { scrubPersonal } from './privacy.js';
 import { PEAK_DATES_SENTENCE } from './edge-rules.js';
 import { makeGhost, resetGhostCounter } from './ghost.js';
+import { mergeGhosts } from './merge.js';
 import type { ExtractionResultShape } from './rules.js';
 import type {
   Ghost,
@@ -36,9 +37,22 @@ export type Extraction = ExtractionResultShape & {
   pricedLines: Array<{ label: string; amountAsWritten: string; sliceIndex?: number }>;
 };
 
-export interface UiGhost extends Ghost {
-  /** Page the ghost was found on, per the extraction. null when unknown. */
+/** One place in the quote a ghost points at. */
+export interface GhostSource {
+  /** Exact wording as extracted. */
+  text: string;
+  /** Page the wording was found on, per the extraction. null when unknown. */
   pageHint: number | null;
+}
+
+export interface UiGhost extends Ghost {
+  /** Page the first source was found on, per the extraction. null when unknown. */
+  pageHint: number | null;
+  /**
+   * Every place in the quote this ghost points at, in order. `sourceText` is the first one.
+   * Ghosts that ask the same question are merged into one ghost with several sources (merge.ts).
+   */
+  sources: GhostSource[];
   /** Counts towards "Ask the agency" while open. */
   priceAffecting: boolean;
   /** Short text label shown on the ghost. */
@@ -101,6 +115,18 @@ const COMPONENT_LABEL: Record<ComponentKey, string> = {
 };
 export const componentLabel = (k: ComponentKey): string => COMPONENT_LABEL[k];
 
+const COMPONENT_SHORT: Record<ComponentKey, string> = {
+  land: 'Land package',
+  airfare: 'Airfare',
+  visa: 'Visa',
+  gst: 'GST',
+  tcs: 'TCS (recoverable)',
+  transfers: 'Transfers',
+  tickets: 'Train tickets',
+};
+/** A label that fits one line in the True total table. The long label stays available as a tooltip. */
+export const componentShortLabel = (k: ComponentKey): string => COMPONENT_SHORT[k];
+
 const ASK_ABOUT: Record<ComponentKey, string> = {
   land: 'the land package price for one adult in a single room',
   airfare: 'whether international airfare is included, and its price if not',
@@ -158,6 +184,7 @@ function toUi(g: Ghost, pageHint: number | null): UiGhost {
   return {
     ...g,
     pageHint,
+    sources: [{ text: g.sourceText, pageHint }],
     priceAffecting: !NOT_PRICE_AFFECTING.has(g.category),
     label: CATEGORY_LABEL[g.category],
     note: null,
@@ -225,7 +252,7 @@ export function buildGhosts(ex: Extraction): UiGhost[] {
       toUi({ ...r, componentKey, question: r.question || questionFor(r.category, componentKey, r.sourceText) }, null),
     );
   }
-  return out;
+  return mergeGhosts(out);
 }
 
 export function buildComponents(ex: Extraction, ghosts: UiGhost[]): QuoteComponent[] {

@@ -16,9 +16,14 @@ describe('decorative layers never take clicks', () => {
       expect(rule(sel)).toMatch(/pointer-events:\s*none/);
     });
   }
-  it('overlay wrappers pass clicks through; only their controls take them', () => {
-    expect(rule('.ov-tr')).toMatch(/pointer-events:\s*none/);
-    expect(rule('.ov-tr > *')).toMatch(/pointer-events:\s*auto/);
+  it('nothing floats over the quote: the stage bar, alert shelf and dock are in the flow', () => {
+    for (const sel of ['.stage-top', '.alerts', '.stage-dock']) {
+      expect(rule(sel), sel).toMatch(/flex:\s*none/);
+      expect(rule(sel), sel).not.toMatch(/position:\s*(absolute|fixed)/);
+    }
+    expect(rule('.stage')).toMatch(/flex:\s*1/);
+    expect(rule('.stage')).not.toMatch(/position:\s*absolute/);
+    expect(appCss).not.toMatch(/\.ov-tr|\.ov\s*\{/);
   });
   it('the sample strip clips its content', () => {
     expect(rule('.crop')).toMatch(/overflow:\s*hidden/);
@@ -52,10 +57,10 @@ describe('workspace style: no paper, stamps, candles or fog in the app', () => {
     expect(landing).not.toMatch(/border:\s*3px double/);
   });
   it('only floating elements carry a shadow', () => {
-    for (const sel of ['.page', '.card', '.stat', '.rail', '.rpanel', '.day']) {
+    for (const sel of ['.page', '.card', '.stat', '.rail', '.rpanel', '.day', '.stage-top', '.stage-dock', '.chipbox']) {
       expect(rule(sel), sel).not.toMatch(/box-shadow/);
     }
-    for (const sel of ['.ov', '.alert', '.drawer']) expect(rule(sel), sel).toMatch(/box-shadow/);
+    for (const sel of ['.alert', '.drawer']) expect(rule(sel), sel).toMatch(/box-shadow/);
   });
 });
 
@@ -106,7 +111,36 @@ describe('workspace layout', () => {
   it('rail and panel become bottom sheets below 1100px', () => {
     expect(appCss).toMatch(/@media \(max-width: 1099px\)\s*\{[\s\S]*\.rail, \.rpanel \{ position: fixed/);
   });
-  it('the alert stack is 320px wide', () => {
-    expect(rule('.ov-tr')).toMatch(/width:\s*320px/);
+  it('alerts sit in a shelf of cards at least 260px wide, and the shelf is gone when empty', () => {
+    expect(rule('.alerts')).toMatch(/grid-template-columns:\s*repeat\(auto-fit, minmax\(260px, 1fr\)\)/);
+    expect(rule('.alerts:empty')).toMatch(/display:\s*none/);
+  });
+});
+
+describe('True total table', () => {
+  const t = (sel: string): string => rule(sel);
+  it('has three columns: component takes the room, state and amount fit their content', () => {
+    expect(t('.ledger-table .c-state, .ledger-table .c-amt')).toMatch(/width:\s*1%/);
+    expect(t('.ledger-table .cell-state')).toMatch(/white-space:\s*nowrap/);
+  });
+  it('headers have a gap between them and never run together', () => {
+    expect(t('.ledger-table th')).toMatch(/padding:\s*0 0 6px 14px/);
+    expect(t('.ledger-table th')).toMatch(/white-space:\s*nowrap/);
+    expect(t('.ledger-table th:first-child, .ledger-table td:first-child')).toMatch(/padding-left:\s*0/);
+  });
+  it('amounts are right-aligned and set in the mono font', () => {
+    expect(t('.ledger-table th.cell-amt, .ledger-table td.cell-amt, .ledger-table tfoot td:last-child')).toMatch(/text-align:\s*right/);
+    expect(t('.ledger-table .val')).toMatch(/font-family:\s*var\(--mono\)/);
+    expect(t('.ledger-table .val')).toMatch(/tabular-nums/);
+  });
+  it('component labels wrap at word boundaries, never letter by letter', () => {
+    expect(t('.ledger-table .comp')).not.toMatch(/anywhere/);
+  });
+});
+
+describe('Your trip card', () => {
+  it('toggles are real buttons with a pressed state style', () => {
+    expect(appCss).toMatch(/\.tog\[aria-pressed="true"\]/);
+    expect(rule('.tog')).toMatch(/min-height:\s*32px/);
   });
 });

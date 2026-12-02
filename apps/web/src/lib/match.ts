@@ -139,6 +139,17 @@ export function findPlacement(text: string, pages: PageWords[], preferPage: numb
   return best ? { page: best.page, rects: best.rects, score: best.score } : null;
 }
 
+/** Where each source of a (possibly merged) ghost sits on the pages. One entry per source, null when not found. */
+export function placeSources(
+  sources: readonly { text: string; pageHint: number | null }[],
+  words: PageWords[],
+): Array<Placement | null> {
+  return sources.map((s) => findPlacement(s.text, words, s.pageHint));
+}
+
+/** The placement used to scroll to a ghost and to order the summoning: the first source that was found. */
+export const firstPlacement = (ps: readonly (Placement | null)[]): Placement | null => ps.find((p) => p !== null) ?? null;
+
 /**
  * Which ghosts get a "wording not found" pin, and on which page.
  * A ghost with a placement anywhere is never pinned. Others go to their hinted

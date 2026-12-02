@@ -133,3 +133,21 @@
 2026-12-02T07:59:42Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | skipped (not under packages/*/src or test)
 2026-12-02T08:02:59Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/tail.part | allowed
 2026-12-02T08:02:59Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/tail.part | skipped (not under packages/*/src or test)
+2026-12-02T08:10:31Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare | allowed
+2026-12-02T08:10:31Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare | skipped (not under packages/*/src or test)
+2026-12-02T08:11:08Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/edge-inputs.test.ts | allowed
+2026-12-02T08:11:08Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/privacy.ts | allowed
+2026-12-02T08:11:14Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/edge-inputs.test.ts | tests passed 583/583
+2026-12-02T08:11:14Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/privacy.ts | tests passed 583/583
+2026-12-02T08:13:14Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/merge.ts | allowed
+2026-12-02T08:13:18Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/merge.ts | tests passed 583/583
+2026-12-02T08:16:05Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/preferences.ts | allowed
+2026-12-02T08:16:09Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/preferences.ts | tests failed: 3
+2026-12-02T08:16:53Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/merge.test.ts | allowed
+2026-12-02T08:16:53Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/preferences.test.ts | allowed
+2026-12-02T08:17:00Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/merge.test.ts | tests failed: 4
+2026-12-02T08:17:00Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/preferences.test.ts | tests failed: 4
+2026-12-02T08:18:18Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/prefs.ts | allowed
+2026-12-02T08:18:18Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/prefs.test.ts | allowed
+2026-12-02T08:18:18Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/prefs.ts | skipped (not under packages/*/src or test)
+2026-12-02T08:18:18Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/prefs.test.ts | skipped (not under packages/*/src or test)

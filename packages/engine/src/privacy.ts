@@ -31,8 +31,9 @@ export function scrubPersonal(text: string): string {
   out = out.replace(ID_NUMBERS, GAP);
   out = out.replace(PHONE_RUN, (m, offset: number, whole: string) => {
     // Money is not a phone number: keep a run that follows a currency marker.
-    const before = whole.slice(Math.max(0, offset - 4), offset);
-    if (/(?:₹|rs\.?|inr|¥)\s*$/i.test(before)) return m;
+    const before = whole.slice(0, offset);
+    // The marker must be a whole word: "yours 9876543210" is not "Rs 9876543210".
+    if (/(?:₹|(?<![\p{L}\d])(?:rs\.?|inr)|¥)\s*$/iu.test(before)) return m;
     return digitCount(m) >= 9 ? GAP : m;
   });
   return out.replace(/(?:…\s*){2,}/g, GAP);

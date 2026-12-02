@@ -8,13 +8,13 @@ has the expected category and matching source wording. The expectations are G1�
 
 | Ghost | Description | Expected in | Found | Matched ghost label |
 |---|---|---|---|---|
-| G1 | Occupancy: "2 Adults", "1 Double Bed" priced for two | A (6N) | yes | Shared-room price: “2 Adults” |
-| G1 | Occupancy: "2 Adults", "1 Double Bed" priced for two | B (6N-1) | yes | Shared-room price: “2 Adults” |
-| G1 | Occupancy: "2 Adults", "1 Double Bed" priced for two | C (8N) | yes | Shared-room price: “2 Adults” |
-| G2 | Shinkansen pickup with no train ticket | A (6N) | yes | Journey not priced: “Shinkansen pickup (Hotel → Station) \| Private(Alphard/Noah x…” |
+| G1 | Occupancy: "2 Adults", "1 Double Bed" priced for two | A (6N) | yes | Shared-room price: “2 Adults” (+2 more places in the quote) |
+| G1 | Occupancy: "2 Adults", "1 Double Bed" priced for two | B (6N-1) | yes | Shared-room price: “2 Adults” (+1 more place in the quote) |
+| G1 | Occupancy: "2 Adults", "1 Double Bed" priced for two | C (8N) | yes | Shared-room price: “2 Adults” (+4 more places in the quote) |
+| G2 | Shinkansen pickup with no train ticket | A (6N) | yes | Journey not priced: “Shinkansen pickup (Hotel → Station) \| Private(Alphard/Noah x…” (+1 more place in the quote) |
 | G2 | Shinkansen pickup with no train ticket | B (6N-1) | yes | Journey not priced: “Shinkansen pickup (Station → Hotel) \| Private(Alphard/Noah x…” |
-| G2 | Shinkansen pickup with no train ticket | C (8N) | yes | Journey not priced: “Shinkansen pickup (Hotel → Station)” |
-| G3 | Day 8 "Osaka City Tour" but pick up and drop at Hiroshima station; no train listed | C (8N) | yes | Journey not priced: “Day 8: Hiroshima day tour - Pick up and drop at Hiroshima st…” |
+| G2 | Shinkansen pickup with no train ticket | C (8N) | yes | Journey not priced: “Shinkansen pickup (Hotel → Station)” (+2 more places in the quote) |
+| G3 | Day 8 "Osaka City Tour" but pick up and drop at Hiroshima station; no train listed | C (8N) | yes | Journey not priced: “Day 8: Hiroshima day tour - Pick up and drop at Hiroshima st…” (+2 more places in the quote) |
 | G4 | "No hidden costs" vs the exclusions list | A (6N) | yes | Quote disagrees: “Transparent Pricing: No hidden costs. Just honest prices you…” |
 | G4 | "No hidden costs" vs the exclusions list | B (6N-1) | yes | Quote disagrees: “Transparent Pricing: No hidden costs. Just honest prices you…” |
 | G4 | "No hidden costs" vs the exclusions list | C (8N) | yes | Quote disagrees: “Transparent Pricing: No hidden costs. Just honest prices you…” |
@@ -24,21 +24,21 @@ has the expected category and matching source wording. The expectations are G1�
 | G6 | Visa ₹5,000 for 2 adults, no breakdown | A (6N) | yes | Tax unclear: “Visa Cost :: 5,000” |
 | G6 | Visa ₹5,000 for 2 adults, no breakdown | B (6N-1) | yes | Tax unclear: “Visa Cost :: 5,000” |
 | G6 | Visa ₹5,000 for 2 adults, no breakdown | C (8N) | yes | Tax unclear: “Visa Cost” |
-| G7 | Night-pickup surcharge and 10-hour overtime | A (6N) | yes | Possible surcharge: “Any usage beyond 10 hours will attract overtime charges, pay…” |
-| G7 | Night-pickup surcharge and 10-hour overtime | B (6N-1) | yes | Possible surcharge: “Any usage beyond 10 hours will attract overtime charges, pay…” |
-| G7 | Night-pickup surcharge and 10-hour overtime | C (8N) | yes | Possible surcharge: “applicable overtime charges” |
+| G7 | Night-pickup surcharge and 10-hour overtime | A (6N) | yes | Possible surcharge: “Any usage beyond 10 hours will attract overtime charges, pay…” (+1 more place in the quote) |
+| G7 | Night-pickup surcharge and 10-hour overtime | B (6N-1) | yes | Possible surcharge: “Any usage beyond 10 hours will attract overtime charges, pay…” (+1 more place in the quote) |
+| G7 | Night-pickup surcharge and 10-hour overtime | C (8N) | yes | Possible surcharge: “applicable overtime charges” (+2 more places in the quote) |
 | G8 | "Airfare unless mentioned in the inclusion" | A (6N) | yes | Not included: “Airfare unless mentioned in the inclusion.” |
 | G8 | "Airfare unless mentioned in the inclusion" | B (6N-1) | yes | Not included: “Airfare unless mentioned in the inclusion.” |
-| G8 | "Airfare unless mentioned in the inclusion" | C (8N) | yes | Not included: “Airfare unless mentioned in the inclusion.” |
+| G8 | "Airfare unless mentioned in the inclusion" | C (8N) | yes | Not included: “Airfare unless mentioned in the inclusion.” (+1 more place in the quote) |
 | G9 | Check-out 12:00 PM in the itinerary vs 10 AM in the terms | A (6N) | yes | Quote disagrees: “Check out - 12:00 PM” |
 | G9 | Check-out 12:00 PM in the itinerary vs 10 AM in the terms | B (6N-1) | yes | Quote disagrees: “Check out - 12:00 PM” |
 | G9 | Check-out 12:00 PM in the itinerary vs 10 AM in the terms | C (8N) | yes | Quote disagrees: “Check out - 12:00 PM” |
-| G10 | 25% cancellation charge, no refund within 20 days, visa and TCS non-refundable | A (6N) | yes | Refund risk: “Land Part - 25% Cancel Charges Before 20 Days of Travel” |
-| G10 | 25% cancellation charge, no refund within 20 days, visa and TCS non-refundable | B (6N-1) | yes | Refund risk: “Land Part - 25% Cancel Charges Before 20 Days of Travel” |
-| G10 | 25% cancellation charge, no refund within 20 days, visa and TCS non-refundable | C (8N) | yes | Refund risk: “Land Part – 25% Cancel Charges Before 20 Days of Travel” |
-| G11 | "or Similar" hotels | A (6N) | yes | "Or similar": “Hotel Rose Garden Shinjuku or Similar” |
-| G11 | "or Similar" hotels | B (6N-1) | yes | "Or similar": “Hotel Rose Garden Shinjuku or Similar” |
-| G11 | "or Similar" hotels | C (8N) | yes | "Or similar": “Hotel Rose Garden Shinjuku or Similar” |
+| G10 | 25% cancellation charge, no refund within 20 days, visa and TCS non-refundable | A (6N) | yes | Refund risk: “Land Part - 25% Cancel Charges Before 20 Days of Travel” (+3 more places in the quote) |
+| G10 | 25% cancellation charge, no refund within 20 days, visa and TCS non-refundable | B (6N-1) | yes | Refund risk: “Land Part - 25% Cancel Charges Before 20 Days of Travel” (+3 more places in the quote) |
+| G10 | 25% cancellation charge, no refund within 20 days, visa and TCS non-refundable | C (8N) | yes | Refund risk: “Land Part – 25% Cancel Charges Before 20 Days of Travel” (+3 more places in the quote) |
+| G11 | "or Similar" hotels | A (6N) | yes | "Or similar": “Hotel Rose Garden Shinjuku or Similar” (+2 more places in the quote) |
+| G11 | "or Similar" hotels | B (6N-1) | yes | "Or similar": “Hotel Rose Garden Shinjuku or Similar” (+1 more place in the quote) |
+| G11 | "or Similar" hotels | C (8N) | yes | "Or similar": “Hotel Rose Garden Shinjuku or Similar” (+2 more places in the quote) |
 
 Found 31 of 31 expected ghost checks.
 
