@@ -152,3 +152,5 @@
 2026-12-02T08:18:18Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/prefs.ts | skipped (not under packages/*/src or test)
 2026-12-02T08:18:18Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/prefs.test.ts | skipped (not under packages/*/src or test)
 2026-12-02T08:51:03Z | block-api-keys | audits/quote-a-audit.md | allowed
+2026-12-02T10:40:37Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
+2026-12-02T10:40:37Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)

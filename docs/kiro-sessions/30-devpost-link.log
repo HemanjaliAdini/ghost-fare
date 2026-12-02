@@ -1,0 +1,9 @@
+[tool] Reading listing steering
+[tool] Searching for 'devpost' in Ghost-Fare
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing landing.ts
+[tool] status: Completed
+[tool] Running: npm test 2>&1 | tail -15; npm run build 2>&1 | tail -8
+[tool] status: Completed
+I changed `DEVPOST` in `apps/web/src/lib/landing.ts` to `https://devpost.com/software/ghost-fare`; it was the only placeholder link. The other matches were session logs and a spec that only mention the link, so I left them. `npm test` passed (623 tests) and `npm run build` succeeded. Nothing is committed or deployed.

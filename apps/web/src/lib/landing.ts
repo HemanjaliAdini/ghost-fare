@@ -14,7 +14,7 @@ import { storyLineState, activeStep, sectionProgress } from './story.js';
 
 
 const REPO = 'https://github.com/HemanjaliAdini/ghost-fare';
-const DEVPOST = 'https://devpost.com/';
+const DEVPOST = 'https://devpost.com/software/ghost-fare';
 const NAV_SCROLL_PX = 40;
 
 export interface LandingDeps {
