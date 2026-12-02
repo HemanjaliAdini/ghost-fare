@@ -109,20 +109,3 @@ export function deskIcon(kind: 'magnifier' | 'candle' | 'quill', size = 28): SVG
   for (const d of paths[kind]) svg.append(svgEl('path', { d }));
   return svg;
 }
-
-/** A row of CSS candles for the Séance header. Decorative: aria-hidden. */
-export function candleRow(count = 4): HTMLElement {
-  const row = document.createElement('div');
-  row.className = 'candles';
-  row.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < count; i++) {
-    const c = document.createElement('span');
-    c.className = 'candle';
-    c.style.setProperty('--i', String(i));
-    const f = document.createElement('span');
-    f.className = 'flame';
-    c.append(f);
-    row.append(c);
-  }
-  return row;
-}

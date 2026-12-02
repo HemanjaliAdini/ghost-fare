@@ -1,8 +1,5 @@
 import '@fontsource-variable/fraunces/full.css';
 import '@fontsource-variable/fraunces/full-italic.css';
-import '@fontsource-variable/inter/wght.css';
-import '@fontsource-variable/newsreader/wght.css';
-import '@fontsource-variable/newsreader/wght-italic.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './styles.css';
@@ -29,12 +26,12 @@ import {
 import { findPlacement, unplacedByPage, glyphSide, type PageWords, type Placement } from './lib/match.js';
 import { loadPages, sliceCanvases, postExtract, ocrPages } from './lib/upload.js';
 import { loadErrorMessage, looksLikeTravelQuote, checkSliceSizes, NOT_A_QUOTE_MESSAGE } from './lib/upload-messages.js';
-import { h, fill, add, ghostIcon, candleRow, wordmark } from './lib/dom.js';
+import { h, fill, add, ghostIcon, wordmark } from './lib/dom.js';
 import { buildLanding } from './lib/landing.js';
 import type { Child } from './lib/dom.js';
 import { parseRoute, routeHash, type Route } from './lib/route.js';
 import { buildSeance, type QuoteIn, type TimelineEntry, type Seance } from './lib/seance.js';
-import { GROUPS, groupOf, toneOf, isClaimGhost, claimSentence, summonOrder, badgeState, pendingNote, NO_GHOSTS_TEXT } from './lib/haunt.js';
+import { GROUPS, groupOf, type GroupId, toneOf, isClaimGhost, claimSentence, summonOrder, badgeState, pendingNote, NO_GHOSTS_TEXT } from './lib/haunt.js';
 import { reducedMotion, countUp, pulse } from './lib/motion.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -63,6 +60,15 @@ interface Scan {
   revealed: boolean;
   /** "Enter answers yourself" is open. */
   manualOpen: boolean;
+  /** Which markers the stage shows. */
+  filter: 'all' | 'open' | 'answered';
+  /** Active tab of the right panel. */
+  tab: 'total' | 'ghost' | 'message';
+  /** Which pane is showing on narrow screens (ignored on desktop). */
+  pane: 'ghosts' | 'quote' | 'panel';
+  /** Page zoom (1 = 825px wide). `fit` keeps it matched to the stage width. */
+  zoom: number;
+  fit: boolean;
 }
 
 let scan: Scan | null = null;
@@ -88,7 +94,6 @@ const SAMPLES = {
 function renderLanding(message?: string): void {
   leaveLanding();
   scan = null;
-  document.body.classList.remove('has-sheet');
   document.body.classList.add('is-landing');
   const page = buildLanding({ upload: (f, status) => void handleUpload(f, status), paintStrip }, message);
   stopLanding = page.cleanup;
@@ -132,7 +137,7 @@ async function paintStrip(host: HTMLElement): Promise<void> {
       h(
         'span',
         {
-          class: `mark tone-teal claim strip-mark${i === 0 ? ` first glyph-${glyphSide(r, pw.words, pw.width)}` : ''}`,
+          class: `mark tone-teal grp-claims claim strip-mark${i === 0 ? ` first glyph-${glyphSide(r, pw.words, pw.width)}` : ''}`,
           style: `left:${(r.x0 / pw.width) * 100}%;top:${((r.y0 - y0) / sh) * 100}%;width:${((r.x1 - r.x0) / pw.width) * 100}%;height:${((r.y1 - r.y0) / sh) * 100}%`,
         },
         i === 0 ? h('span', { class: 'glyph' }, ghostIcon(22)) : null,
@@ -232,6 +237,11 @@ function startScan(title: string, extraction: Extraction, pages: PageInfo[], wor
     counted: new Set(),
     revealed: false,
     manualOpen: false,
+    filter: 'all',
+    tab: 'total',
+    pane: 'quote',
+    zoom: 1,
+    fit: true,
   };
   computePlacements();
   renderScan();
@@ -266,11 +276,26 @@ function summon(): void {
     });
     renderBar();
   };
+  /** Once every ghost is in: one red card for the marketing claim, one amber card for unpriced costs. */
+  const summary = (): void => {
+    if (scan !== sc) return;
+    const total = computeTotal(sc.session);
+    const unknown = total.status === 'pending' ? total.unknownKeys.length : 0;
+    const claim = sc.session.ghosts.find(isClaimGhost);
+    if (sc.session.ghosts.length === 0) {
+      pushAlert('teal', NO_GHOSTS_TEXT, 'The ledger shows only the amounts the quote states.');
+      return;
+    }
+    if (claim) pushAlert('red', 'Claim contradicted', claimSentence(sc.session.ghosts.length - 1));
+    if (unknown > 0) pushAlert('amber', 'Costs not priced', `${unknown} part${unknown === 1 ? '' : 's'} of the price ${unknown === 1 ? 'has' : 'have'} no confirmed amount yet.`);
+  };
   if (reducedMotion()) {
     order.forEach((g) => reveal(g.id));
+    summary();
     return;
   }
   order.forEach((g, i) => window.setTimeout(() => reveal(g.id), 250 + i * 120));
+  window.setTimeout(summary, 250 + order.length * 120 + 100);
 }
 
 function computePlacements(): void {
@@ -291,66 +316,316 @@ function setWords(w: PageWords[]): void {
   announce('Ghosts are now placed on the wording.');
 }
 
+// ── Alerts ────────────────────────────────────────────────────────────────────
+
+type AlertKind = 'red' | 'amber' | 'green' | 'teal';
+const ALERT_MS = 6000;
+
+/**
+ * A card in the top-right alert stack. Newest on top, at most four, each fades after `ms`.
+ * `watch` restarts the timer whenever the body text changes (used for upload progress).
+ */
+function pushAlert(kind: AlertKind, title: string, body: string, opts: { ms?: number; watch?: boolean } = {}): HTMLElement | null {
+  const stack = document.getElementById('alerts');
+  if (!stack) return null;
+  const bodyEl = h('p', { class: 'alert-b' }, body);
+  let timer = 0;
+  const li = h(
+    'li',
+    { class: `alert al-${kind}` },
+    ghostIcon(16),
+    h('p', { class: 'alert-t' }, title),
+    h('button', { class: 'alert-x', type: 'button', 'aria-label': 'Dismiss alert', onclick: () => dismiss() }, '×'),
+    bodyEl,
+  );
+  const dismiss = (): void => {
+    window.clearTimeout(timer);
+    li.classList.add('is-leaving');
+    window.setTimeout(() => li.remove(), 400);
+  };
+  const arm = (): void => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(dismiss, opts.ms ?? ALERT_MS);
+  };
+  arm();
+  if (opts.watch) new MutationObserver(arm).observe(bodyEl, { childList: true, characterData: true, subtree: true });
+  stack.prepend(li);
+  while (stack.children.length > 4) stack.lastElementChild?.remove();
+  return bodyEl;
+}
+
+// ── Scan workspace ────────────────────────────────────────────────────────────
+
+const PAGE_W = 825;
+const narrow = (): boolean => window.matchMedia('(max-width: 1099px)').matches;
+let stageObserver: ResizeObserver | null = null;
+
+const crumbs = (current: string): HTMLElement =>
+  h(
+    'nav',
+    { 'aria-label': 'Breadcrumb' },
+    h(
+      'ol',
+      { class: 'crumbs' },
+      h('li', {}, h('a', { href: '#', onclick: (e: Event) => { e.preventDefault(); goHome(); } }, 'Quotes')),
+      h('li', {}, h('span', { 'aria-current': 'page' }, current)),
+    ),
+  );
+
 function renderScan(): void {
   if (!scan) return;
   const sc = scan;
-  fill(app,
+  const fileInput = h('input', {
+    class: 'file-input',
+    type: 'file',
+    accept: 'application/pdf,image/*',
+    tabindex: '-1',
+    'aria-label': 'Upload a quote',
+    onchange: (e: Event) => {
+      const input = e.target as HTMLInputElement;
+      const f = input.files?.[0];
+      input.value = '';
+      if (!f) return;
+      const body = pushAlert('teal', 'Reading your quote', 'Preparing your file…', { ms: 90000, watch: true });
+      void handleUpload(f, body ?? h('p'));
+    },
+  }) as HTMLInputElement;
+
+  const sampleKey = (['a', 'b', 'c'] as const).find((k) => SAMPLES[k].title === sc.title);
+  const seg = (label: string, value: Scan['filter']): HTMLElement =>
+    h('button', { type: 'button', 'data-filter': value, 'aria-pressed': String(sc.filter === value), onclick: () => setFilter(value) }, label);
+
+  fill(
+    app,
     h(
       'div',
-      { class: 'bar' },
-      wordmark((e) => {
-        e.preventDefault();
-        goHome();
-      }),
-      h('button', { class: 'btn ghosty', type: 'button', onclick: goHome }, '← Back'),
-      h('p', { class: 'badge', id: 'badge' }),
-      h('p', { class: 'bar-total', id: 'bar-total' }),
+      { class: 'ws', 'data-pane': sc.pane },
       h(
-        'a',
-        { class: 'btn small', href: '#total-panel', onclick: jump('total-panel') },
-        'Total',
+        'header',
+        { class: 'topbar' },
+        wordmark((e) => {
+          e.preventDefault();
+          goHome();
+        }),
+        crumbs(sc.title),
+        sampleKey
+          ? h(
+              'nav',
+              { class: 'qswitch', 'aria-label': 'Sample quotes' },
+              ...(['a', 'b', 'c'] as const).map((k) =>
+                h('a', { href: `#scan=${k}`, ...(k === sampleKey ? { 'aria-current': 'page' } : {}) }, k.toUpperCase()),
+              ),
+            )
+          : null,
+        h('p', { class: 'tb-pills', id: 'pills' }),
+        h(
+          'div',
+          { class: 'tb-actions' },
+          h('button', { class: 'btn', type: 'button', onclick: () => fileInput.click() }, 'Upload'),
+          h('a', { class: 'btn', href: '#seance' }, 'Compare'),
+          h('button', { class: 'btn primary', type: 'button', onclick: showMessage }, 'Draft message'),
+          fileInput,
+        ),
       ),
-      h(
-        'a',
-        { class: 'btn small', href: '#index-panel', onclick: jump('index-panel') },
-        'Ghosts',
-      ),
-      h(
-        'a',
-        { class: 'btn small', href: '#ask-panel', onclick: jump('ask-panel') },
-        'Ask',
-      ),
-    ),
-    sc.notice ? h('p', { class: 'notice banner', role: 'status' }, sc.notice) : null,
-    h(
-      'div',
-      { class: 'layout' },
-      h(
-        'section',
-        { class: 'pages', 'aria-label': `${sc.title}: quote pages with ghosts` },
-        h('h2', { class: 'sr-only' }, 'Quote pages'),
-        h('div', { id: 'pages' }),
-      ),
+      sc.notice ? h('p', { class: 'notice banner', role: 'status' }, sc.notice) : null,
       h(
         'div',
-        { class: 'side' },
-        h('section', { id: 'total-panel', class: 'card ledger', 'aria-labelledby': 'total-h', tabindex: '-1' }),
-        h('section', { id: 'index-panel', class: 'card', 'aria-labelledby': 'index-h', tabindex: '-1' }),
-        h('section', { id: 'ask-panel', class: 'card', 'aria-labelledby': 'ask-h', tabindex: '-1' }),
+        { class: 'ws-body' },
+        h('aside', { class: 'rail', id: 'index-panel', 'aria-labelledby': 'index-h' }),
+        h(
+          'div',
+          { class: 'stage-wrap' },
+          h(
+            'div',
+            { class: 'stage', id: 'stage', tabindex: '0', role: 'region', 'aria-label': `${sc.title}: quote pages with ghosts` },
+            h('div', { id: 'pages' }),
+          ),
+          h('aside', { class: 'ov ov-legend', id: 'legend', 'aria-label': 'Legend' }),
+          h(
+            'div',
+            { class: 'ov-tr' },
+            h('p', { class: 'ov ov-chip' }, h('span', { class: 'dot', style: '--c: var(--ecto)' }), `${sc.title} · priced for ${sc.session.sharedFor} sharing`),
+            h('div', { class: 'ov seg', role: 'group', 'aria-label': 'Show ghosts' }, seg('All', 'all'), seg('Open', 'open'), seg('Answered', 'answered')),
+            h('ul', { class: 'alerts', id: 'alerts', 'aria-live': 'polite', 'aria-label': 'Alerts' }),
+          ),
+          h(
+            'div',
+            { class: 'ov-actions' },
+            h('button', { class: 'btn big', type: 'button', onclick: showMessage }, ghostIcon(16), 'Draft message to agency'),
+            h('a', { class: 'btn big', href: '#seance' }, ghostIcon(16), 'Hold a séance'),
+          ),
+          h(
+            'div',
+            { class: 'ov-zoom', role: 'group', 'aria-label': 'Zoom' },
+            h('button', { type: 'button', 'aria-label': 'Zoom in', onclick: () => setZoom(sc.zoom + 0.15, false) }, '+'),
+            h('button', { type: 'button', 'aria-label': 'Zoom out', onclick: () => setZoom(sc.zoom - 0.15, false) }, '−'),
+            h('button', { type: 'button', 'aria-label': 'Fit width', onclick: () => setZoom(fitZoom(), true) }, 'Fit'),
+          ),
+        ),
+        h(
+          'aside',
+          { class: 'rpanel', 'aria-label': 'Quote details' },
+          h('div', {
+            class: 'rp-resize',
+            role: 'separator',
+            'aria-orientation': 'vertical',
+            'aria-label': 'Resize panel',
+            'aria-valuemin': '320',
+            'aria-valuemax': '520',
+            'aria-valuenow': String(RP_DEFAULT),
+            tabindex: '0',
+          }),
+          h(
+            'div',
+            { class: 'rp-head' },
+            h('p', { class: 'rp-label', id: 'rp-label' }, 'True total'),
+            h('button', { class: 'btn small ghosty rp-close', type: 'button', onclick: () => setPane('quote') }, 'Close'),
+          ),
+          h(
+            'div',
+            { class: 'rp-tabs', role: 'tablist', 'aria-label': 'Panel' },
+            ...TABS.map((t) =>
+              h('button', { role: 'tab', id: `tab-${t.id}`, 'aria-controls': t.panel, type: 'button', onclick: () => setTab(t.id) }, t.title),
+            ),
+          ),
+          h(
+            'div',
+            { class: 'rp-body' },
+            h('section', { id: 'total-panel', class: 'tabpanel', role: 'tabpanel', 'aria-labelledby': 'tab-total' }),
+            h('section', { id: 'ghost-panel', class: 'tabpanel', role: 'tabpanel', 'aria-labelledby': 'tab-ghost' }),
+            h('section', { id: 'ask-panel', class: 'tabpanel', role: 'tabpanel', 'aria-labelledby': 'tab-message' }),
+          ),
+        ),
+      ),
+      h(
+        'nav',
+        { class: 'mobbar', 'aria-label': 'Workspace views' },
+        h('button', { type: 'button', 'data-pane': 'ghosts', onclick: () => setPane(scan?.pane === 'ghosts' ? 'quote' : 'ghosts') }, 'Ghosts'),
+        h('button', { type: 'button', 'data-pane': 'quote', onclick: () => setPane('quote') }, 'Quote'),
+        h('button', { type: 'button', 'data-pane': 'panel', onclick: () => (scan?.pane === 'panel' ? setPane('quote') : (setTab(scan?.tab ?? 'total'), setPane('panel'))) }, 'Total'),
       ),
     ),
-    h('section', { id: 'ghost-panel', class: 'sheet card', 'aria-labelledby': 'ghost-h', tabindex: '-1', hidden: true }),
   );
+  wireResize();
+  wireTabs();
+  const stage = document.getElementById('stage') as HTMLElement;
+  stageObserver?.disconnect();
+  if (typeof ResizeObserver === 'function') {
+    stageObserver = new ResizeObserver(() => {
+      if (scan?.fit) setZoom(fitZoom(), true);
+    });
+    stageObserver.observe(stage);
+  }
   renderPages();
   renderAll();
+  setTab(sc.tab);
+  setPane(sc.pane);
+  setZoom(fitZoom(), true);
 }
 
-const jump = (id: string) => (e: Event) => {
-  e.preventDefault();
-  const el = document.getElementById(id);
-  el?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
-  el?.focus({ preventScroll: true });
-};
+const TABS = [
+  { id: 'total', title: 'True total', panel: 'total-panel', label: 'True total' },
+  { id: 'ghost', title: 'Ghost', panel: 'ghost-panel', label: 'Ghost' },
+  { id: 'message', title: 'Message', panel: 'ask-panel', label: 'Message' },
+] as const;
+const RP_DEFAULT = 380;
+
+function setTab(tab: Scan['tab']): void {
+  if (!scan) return;
+  scan.tab = tab;
+  for (const t of TABS) {
+    const btn = document.getElementById(`tab-${t.id}`);
+    const panel = document.getElementById(t.panel);
+    btn?.setAttribute('aria-selected', String(t.id === tab));
+    btn?.setAttribute('tabindex', t.id === tab ? '0' : '-1');
+    if (panel) panel.hidden = t.id !== tab;
+  }
+  const label = document.getElementById('rp-label');
+  if (label) label.textContent = TABS.find((t) => t.id === tab)?.label ?? '';
+}
+
+function wireTabs(): void {
+  const list = document.querySelector<HTMLElement>('.rp-tabs');
+  list?.addEventListener('keydown', (e) => {
+    const i = TABS.findIndex((t) => t.id === scan?.tab);
+    const next = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : null;
+    if (next === null) return;
+    e.preventDefault();
+    const t = TABS[(next + TABS.length) % TABS.length]!;
+    setTab(t.id);
+    document.getElementById(`tab-${t.id}`)?.focus();
+  });
+}
+
+function setPane(pane: Scan['pane']): void {
+  if (!scan) return;
+  scan.pane = pane;
+  document.querySelector<HTMLElement>('.ws')?.setAttribute('data-pane', pane);
+  document.querySelectorAll<HTMLElement>('.mobbar button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pane === pane)));
+}
+
+function showMessage(): void {
+  if (!scan) return;
+  setTab('message');
+  setPane('panel');
+  (document.getElementById('ask-h') as HTMLElement | null)?.focus({ preventScroll: true });
+}
+
+/** Drag or arrow keys on the left edge of the right panel. Clamped to 320–520px. */
+function wireResize(): void {
+  const handle = document.querySelector<HTMLElement>('.rp-resize');
+  const ws = document.querySelector<HTMLElement>('.ws');
+  if (!handle || !ws) return;
+  const set = (w: number): void => {
+    const px = Math.min(520, Math.max(320, Math.round(w)));
+    ws.style.setProperty('--rp-w', `${px}px`);
+    handle.setAttribute('aria-valuenow', String(px));
+  };
+  handle.addEventListener('pointerdown', (e) => {
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add('is-drag');
+  });
+  handle.addEventListener('pointermove', (e) => {
+    if (handle.hasPointerCapture(e.pointerId)) set(window.innerWidth - e.clientX);
+  });
+  const end = (e: PointerEvent): void => {
+    handle.classList.remove('is-drag');
+    if (handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
+  };
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
+  handle.addEventListener('keydown', (e) => {
+    const cur = Number(handle.getAttribute('aria-valuenow'));
+    if (e.key === 'ArrowLeft') set(cur + 16);
+    else if (e.key === 'ArrowRight') set(cur - 16);
+    else return;
+    e.preventDefault();
+  });
+}
+
+/** Zoom that makes the page fit the stage width, never above 100%. */
+function fitZoom(): number {
+  const stage = document.getElementById('stage');
+  if (!stage) return 1;
+  const cs = getComputedStyle(stage);
+  const room = stage.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
+  return room > 0 ? Math.min(1, room / PAGE_W) : 1;
+}
+
+function setZoom(z: number, fit: boolean): void {
+  if (!scan) return;
+  scan.zoom = Math.min(2.5, Math.max(0.3, z));
+  scan.fit = fit;
+  document.getElementById('pages')?.style.setProperty('--zoom', String(scan.zoom));
+}
+
+function setFilter(f: Scan['filter']): void {
+  if (!scan) return;
+  scan.filter = f;
+  document.querySelectorAll<HTMLElement>('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
+  refreshGhostStates();
+  announce(f === 'all' ? 'Showing all ghosts.' : f === 'open' ? 'Showing open ghosts only.' : 'Showing answered ghosts only.');
+}
 
 function renderPages(): void {
   if (!scan) return;
@@ -386,7 +661,7 @@ function renderPages(): void {
           const el = h(
             first ? 'button' : 'span',
             {
-              class: `mark tone-${toneOf(g.category)}${claim ? ' claim' : ''}${first ? ' first' : ''}${right}${side}${pre}`,
+              class: `mark tone-${toneOf(g.category)} ${grp(g)}${claim ? ' claim' : ''}${first ? ' first' : ''}${right}${side}${pre}`,
               'data-ghost': g.id,
               style: `left:${(r.x0 / p.width) * 100}%;top:${(r.y0 / p.height) * 100}%;width:${((r.x1 - r.x0) / p.width) * 100}%;height:${((r.y1 - r.y0) / p.height) * 100}%;--d:${(gi % 8) * 400}ms`,
               ...(first
@@ -413,7 +688,7 @@ function renderPages(): void {
               'button',
               {
                 type: 'button',
-                class: `pin tone-${toneOf(g.category)}${sc.summoned.has(g.id) ? '' : ' pre'}`,
+                class: `pin tone-${toneOf(g.category)} ${grp(g)}${sc.summoned.has(g.id) ? '' : ' pre'}`,
                 'data-ghost': g.id,
                 onclick: (e: Event) => select(g.id, e.currentTarget as HTMLElement),
               },
@@ -425,7 +700,8 @@ function renderPages(): void {
         );
       }
     });
-    add(host,
+    add(
+      host,
       pins.childElementCount > 0
         ? h('div', { class: 'pins-wrap' }, h('p', { class: 'pins-note' }, `Ghosts pinned to page ${i + 1}:`), pins)
         : null,
@@ -435,30 +711,41 @@ function renderPages(): void {
   refreshGhostStates();
 }
 
+const grp = (g: UiGhost): string => `grp-${groupOf(g.category)}`;
+
 const markerAria = (g: UiGhost, label: string): string =>
   `${g.status === 'open' ? 'Ghost' : 'Banished ghost'}: ${label}. "${g.sourceText.slice(0, 80)}". Open details.`;
 
 function refreshGhostStates(): void {
   if (!scan) return;
-  const byId = new Map(scan.session.ghosts.map((g) => [g.id, g]));
+  const sc = scan;
+  const byId = new Map(sc.session.ghosts.map((g) => [g.id, g]));
   document.querySelectorAll<HTMLElement>('[data-ghost]').forEach((el) => {
     const g = byId.get(el.dataset.ghost ?? '');
     if (!g) return;
     el.classList.toggle('is-answered', g.status !== 'open');
-    el.classList.toggle('is-selected', scan?.selected === g.id);
+    el.classList.toggle('is-selected', sc.selected === g.id);
+    if (el.matches('.ix')) {
+      if (sc.selected === g.id) el.setAttribute('aria-current', 'true');
+      else el.removeAttribute('aria-current');
+    }
+    if (el.matches('.mark, .pin')) {
+      const hide = sc.filter === 'open' ? g.status !== 'open' : sc.filter === 'answered' ? g.status === 'open' : false;
+      el.classList.toggle('is-filtered', hide);
+    }
     if (el.matches('button.mark')) el.setAttribute('aria-label', markerAria(g, ghostLabel(g)));
   });
 }
 
-/** Scroll the ghost's marker into view and give it a brief ping. */
+/** Scroll the ghost's marker to the middle of the stage and give it a brief ping. */
 function focusMarker(id: string): void {
   const el = document.querySelector<HTMLElement>(`.mark.first[data-ghost="${CSS.escape(id)}"], .pin[data-ghost="${CSS.escape(id)}"]`);
   if (!el) return;
-  el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
   pulse(el, 'ping', 1600);
 }
 
-// ── Selection and ghost panel ─────────────────────────────────────────────────
+// ── Selection and ghost tab ───────────────────────────────────────────────────
 
 let opener: HTMLElement | null = null;
 
@@ -467,13 +754,18 @@ function select(id: string, from: HTMLElement | null): void {
   scan.selected = id;
   opener = from;
   renderGhostPanel(true);
+  setTab('ghost');
+  setPane('panel');
   refreshGhostStates();
+  (document.getElementById('ghost-h') as HTMLElement | null)?.focus({ preventScroll: true });
 }
 
 function closePanel(): void {
   if (!scan) return;
   scan.selected = null;
   renderGhostPanel(false);
+  setTab('total');
+  setPane('quote');
   refreshGhostStates();
   opener?.focus();
 }
@@ -483,9 +775,7 @@ function renderGhostPanel(focus: boolean): void {
   const panel = document.getElementById('ghost-panel') as HTMLElement;
   const g = scan.session.ghosts.find((x) => x.id === scan?.selected);
   if (!g) {
-    panel.hidden = true;
-    panel.replaceChildren();
-    document.body.classList.remove('has-sheet');
+    fill(panel, h('div', { class: 'card static empty-state' }, h('h2', { id: 'ghost-h', tabindex: '-1' }, 'No ghost selected'), h('p', {}, 'Pick a ghost in the list, or click one on the quote, to see what it says, why it matters and the question to ask.')));
     return;
   }
   const pl = scan.placements.get(g.id) ?? null;
@@ -500,6 +790,7 @@ function renderGhostPanel(focus: boolean): void {
   }) as HTMLInputElement;
   const apply = (a: Answer): void => {
     if (!scan) return;
+    const sc = scan;
     scan.session = answerGhost(scan.session, g.id, a);
     const now = scan.session.ghosts.find((x) => x.id === g.id);
     renderAll();
@@ -509,6 +800,15 @@ function renderGhostPanel(focus: boolean): void {
     announce(
       `${a.kind === 'unclear' ? 'Marked as still unclear' : a.kind === 'reset' ? 'Answer cleared' : 'Answer saved'}. Ghost is now ${now?.status ?? 'open'}. Total is ${t.status === 'complete' ? formatINR(t.totalPaise) : 'pending'}.`,
     );
+    if (scan !== sc) return;
+    const part = g.componentKey ? componentLabel(g.componentKey).replace(/ \(.*\)/, '') : null;
+    if (a.kind === 'amount') {
+      pushAlert('green', 'Ghost banished', `${ghostLabel(g)} · ${part ? `${part} set to ${formatINR(a.paise)}` : `${formatINR(a.paise)} noted`}`);
+    } else if (a.kind === 'included') {
+      pushAlert('green', 'Ghost banished', `${ghostLabel(g)} · ${part ? `${part} is included` : 'confirmed as included'}`);
+    } else if (a.kind === 'unclear') {
+      pushAlert('amber', 'Still unclear', `${ghostLabel(g)} · the agency’s answer did not settle it`);
+    }
   };
   const save = (): void => {
     const parsed = parseAmount(input.value);
@@ -521,76 +821,88 @@ function renderGhostPanel(focus: boolean): void {
   };
   const statusText =
     g.status === 'open' ? (g.unclear ? 'Open: the agency’s answer was unclear' : 'Open') : g.status === 'answered' ? 'Answered' : 'Confirmed included';
+  const statusClass = g.status === 'open' ? (g.unclear ? 'p-amber' : 'p-teal') : 'p-green';
 
-  panel.hidden = false;
-  document.body.classList.add('has-sheet');
-  fill(panel, h('div', { class: 'sheet-body' },
+  fill(
+    panel,
     h(
       'div',
-      { class: 'panel-head' },
-      h('h2', { id: 'ghost-h', tabindex: '-1' }, ghostIcon(), ghostLabel(g)),
-      h('button', { class: 'btn small', type: 'button', onclick: closePanel }, 'Close'),
-    ),
-    h('p', { class: `status-pill s-${g.status}` }, statusText),
-    h('h3', {}, 'What the quote says'),
-    h('blockquote', {}, g.sourceText),
-    pl === null
-      ? h(
-          'p',
-          { class: 'fine' },
-          scan.words === null
-            ? 'Still finding this wording on the page. The ghost is pinned to the slice for now.'
-            : 'We could not find this exact wording on the page image, so the ghost is pinned beside the slice instead.',
-        )
-      : null,
-    h('h3', {}, 'Why it matters'),
-    h('p', {}, g.reason),
-    h('h3', {}, 'Question for the agency'),
-    h('p', { class: 'question' }, g.question),
-    g.note ? h('p', { class: 'note' }, g.note) : null,
-    h('h3', {}, 'The agency’s answer'),
-    h(
-      'form',
-      {
-        class: 'answer',
-        onsubmit: (e: Event) => {
-          e.preventDefault();
-          save();
-        },
-      },
-      h('label', { for: 'ans' }, g.componentKey === 'land' ? 'Solo price in ₹' : 'Amount in ₹'),
-      h(
-        'p',
-        { id: 'ans-help', class: 'fine' },
-        g.componentKey
-          ? 'Leave it empty if the agency has not said. Empty means unknown, not zero.'
-          : 'Optional. Record an amount, or say it is included.',
-      ),
-      input,
-      err,
+      { class: `card static ${grp(g)}` },
       h(
         'div',
-        { class: 'btn-row' },
-        h('button', { class: 'btn primary', type: 'submit' }, 'Save amount'),
-        h('button', { class: 'btn', type: 'button', onclick: () => apply({ kind: 'included' }) }, 'It is included'),
-        h('button', { class: 'btn', type: 'button', onclick: () => apply({ kind: 'unclear' }) }, 'Still unclear'),
-        g.status !== 'open' ? h('button', { class: 'btn ghosty', type: 'button', onclick: () => apply({ kind: 'reset' }) }, 'Clear answer') : null,
+        { class: 'g-head' },
+        h('h2', { id: 'ghost-h', tabindex: '-1' }, ghostIcon(), ghostLabel(g)),
+        h('button', { class: 'btn small ghosty', type: 'button', onclick: closePanel }, 'Close'),
+      ),
+      h('p', {}, h('span', { class: `st ${statusClass}` }, statusText)),
+      h('h3', {}, 'What the quote says'),
+      h('blockquote', {}, g.sourceText),
+      pl === null
+        ? h(
+            'p',
+            { class: 'fine' },
+            scan.words === null
+              ? 'Still finding this wording on the page. The ghost is pinned to the slice for now.'
+              : 'We could not find this exact wording on the page image, so the ghost is pinned beside the slice instead.',
+          )
+        : null,
+    ),
+    h('div', { class: 'card static' }, h('h3', { style: 'margin-top:0' }, 'Why it matters'), h('p', {}, g.reason)),
+    h(
+      'div',
+      { class: 'card static' },
+      h('h3', { style: 'margin-top:0' }, 'Question for the agency'),
+      h('p', { class: 'question' }, g.question),
+      g.note ? h('p', { class: 'note' }, g.note) : null,
+    ),
+    h(
+      'div',
+      { class: 'card static' },
+      h('h3', { style: 'margin-top:0' }, 'The agency’s answer'),
+      h(
+        'form',
+        {
+          class: 'answer',
+          onsubmit: (e: Event) => {
+            e.preventDefault();
+            save();
+          },
+        },
+        h('label', { for: 'ans' }, g.componentKey === 'land' ? 'Solo price in ₹' : 'Amount in ₹'),
+        h(
+          'p',
+          { id: 'ans-help', class: 'fine' },
+          g.componentKey
+            ? 'Leave it empty if the agency has not said. Empty means unknown, not zero.'
+            : 'Optional. Record an amount, or say it is included.',
+        ),
+        input,
+        err,
+        h(
+          'div',
+          { class: 'btn-row' },
+          h('button', { class: 'btn primary', type: 'submit' }, 'Save amount'),
+          h('button', { class: 'btn', type: 'button', onclick: () => apply({ kind: 'included' }) }, 'It is included'),
+          h('button', { class: 'btn', type: 'button', onclick: () => apply({ kind: 'unclear' }) }, 'Still unclear'),
+          g.status !== 'open' ? h('button', { class: 'btn ghosty', type: 'button', onclick: () => apply({ kind: 'reset' }) }, 'Clear answer') : null,
+        ),
       ),
     ),
-  ));
+  );
   panel.onkeydown = (e) => {
     if (e.key === 'Escape') closePanel();
   };
-  if (focus) (document.getElementById('ghost-h') as HTMLElement).focus();
+  if (focus) (document.getElementById('ghost-h') as HTMLElement).focus({ preventScroll: true });
 }
 
-// ── Side panels ───────────────────────────────────────────────────────────────
+// ── Counters, legend, panels ──────────────────────────────────────────────────
 
 function renderAll(): void {
   renderBar();
   renderTotal();
   renderIndex();
   renderAsk();
+  renderGhostPanel(false);
 }
 
 let shownCount = -1;
@@ -601,14 +913,45 @@ function renderBar(): void {
   // The counter only counts ghosts that have been summoned, so it ticks up with the reveal.
   const open = openGhosts(sc.session).filter((g) => sc.summoned.has(g.id)).length;
   const total = computeTotal(sc.session);
-  const badge = document.getElementById('badge') as HTMLElement;
   const state = badgeState(sc.session.ghosts.length, sc.summoned.size, open);
-  if ('text' in state) badge.textContent = state.text;
-  else fill(badge, h('span', { class: 'num' }, String(state.open)), ` ghost${state.open === 1 ? '' : 's'} haunting this quote`);
-  if (open !== shownCount) pulse(badge, 'tick', 300);
+  const banished = sc.session.ghosts.filter((g) => g.status !== 'open').length;
+  const unknown = total.status === 'pending' ? total.unknownKeys.length : 0;
+  const first = h(
+    'span',
+    { class: 'st p-teal', id: 'badge' },
+    'text' in state ? state.text : `${state.open} ghost${state.open === 1 ? '' : 's'}`,
+  );
+  const pills = document.getElementById('pills');
+  if (pills) {
+    fill(
+      pills,
+      first,
+      sc.session.ghosts.length > 0 ? h('span', { class: 'st p-green' }, `${banished} banished`) : null,
+      h('span', { class: `st ${unknown > 0 ? 'p-amber' : 'p-green'}` }, `${unknown} unknown cost${unknown === 1 ? '' : 's'}`),
+      h('span', { class: 'st', id: 'bar-total' }, total.status === 'complete' ? `Total ${formatINR(total.totalPaise)}` : 'Total pending'),
+    );
+    if (open !== shownCount) pulse(first, 'tick', 300);
+  }
   shownCount = open;
-  (document.getElementById('bar-total') as HTMLElement).textContent =
-    total.status === 'complete' ? `Total ${formatINR(total.totalPaise)}` : 'Total pending';
+
+  const count = (id: GroupId): number => sc.session.ghosts.filter((g) => groupOf(g.category) === id && g.status === 'open').length;
+  const legend = document.getElementById('legend');
+  if (legend) {
+    const row = (color: string, text: string, n: number): HTMLElement =>
+      h('li', { class: 'lg' }, h('span', { class: 'dot', style: `--c: ${color}` }), h('span', {}, text), h('span', { class: 'n' }, String(n)));
+    fill(
+      legend,
+      h('h2', {}, 'Legend'),
+      h(
+        'ul',
+        { style: 'list-style:none;margin:0;padding:0;display:grid;gap:4px' },
+        row('var(--amber)', 'Costs not priced', count('costs')),
+        row('var(--ecto)', 'Conditions', count('conditions')),
+        row('var(--red)', 'Claims vs fine print', count('claims')),
+        row('var(--green)', 'Banished', banished),
+      ),
+    );
+  }
 }
 
 /** Open the ghost behind a component, or the manual entry if no ghost covers it. */
@@ -642,7 +985,6 @@ function manualRows(sc: Scan): HTMLElement[] {
     const commit = (a: Answer): void => {
       sc.session = answerComponent(sc.session, key, a);
       renderAll();
-      if (sc.selected) renderGhostPanel(false);
       refreshGhostStates();
       announce('Saved.');
     };
@@ -685,20 +1027,35 @@ function renderTotal(): void {
   const total = computeTotal(sc.session);
   const counts: Array<[HTMLElement, number]> = [];
 
-  // One ledger line per component. Unknown stays unknown; it is never shown as zero.
-  const lines = sc.session.components.map((c) => {
+  // One table row per component. Unknown stays unknown; it is never shown as zero.
+  const rows = sc.session.components.map((c) => {
     let value: HTMLElement;
+    let state: HTMLElement;
     if (c.state.kind === 'amount') {
       const paise = c.state.paise;
       const amt = h('span', { class: 'amt', 'aria-hidden': 'true' }, formatINR(paise));
       if (!sc.counted.has(c.key)) counts.push([amt, paise]);
       sc.counted.add(c.key);
       value = h('span', { class: 'val' }, amt, h('span', { class: 'sr-only' }, formatINR(paise)));
+      state = h('span', { class: 'st p-green' }, 'Confirmed');
     } else {
       sc.counted.delete(c.key);
-      value = h('span', { class: `val ${c.state.kind === 'included' ? 'inc' : 'unk'}` }, c.state.kind === 'included' ? 'Included' : 'Not priced yet');
+      const inc = c.state.kind === 'included';
+      value = h('span', { class: `val ${inc ? '' : 'unk'}` }, inc ? 'Included' : 'Not priced yet');
+      state = h('span', { class: `st ${inc ? 'p-green' : 'p-amber'}` }, inc ? 'Included' : 'Unknown');
     }
-    return h('li', { class: `line s-${c.state.kind}` }, h('span', { class: 'lbl' }, c.label), value);
+    const key = c.key;
+    const name =
+      c.state.kind === 'unknown'
+        ? h('button', { class: 'linkish', type: 'button', onclick: (e: Event) => openComponent(key, e.currentTarget as HTMLElement) }, c.label)
+        : h('span', {}, c.label);
+    return h(
+      'tr',
+      { class: `s-${c.state.kind}` },
+      h('td', { class: 'comp' }, name, key === 'tcs' ? h('span', { class: 'note' }, 'recoverable when you file your income tax return') : null),
+      h('td', {}, state),
+      h('td', {}, value),
+    );
   });
 
   // Shown exactly as extracted: the currency symbol comes from the data, never assumed.
@@ -706,54 +1063,24 @@ function renderTotal(): void {
   const unknownKeys = total.status === 'pending' ? total.unknownKeys : [];
   const x = unknownKeys.length;
 
-  const totalBlock =
-    total.status === 'complete'
-      ? h(
-          'div',
-          { class: `true-total revealed${sc.revealed ? '' : ' candle'}` },
-          h('span', { class: 'stamp', 'aria-hidden': 'true' }, 'True total'),
-          h('p', { class: 'tt-label' }, 'Your true solo total'),
-          h('p', { class: 'tt-amount' }, formatINR(total.totalPaise)),
-          h('p', { class: 'fine' }, 'Every part has a confirmed amount or is confirmed as included.'),
-        )
-      : h(
-          'div',
-          { class: 'true-total' },
-          h('p', { class: 'tt-label' }, 'Your true solo total: ', h('strong', { class: 'tt-pending' }, 'Pending.')),
-          h('p', { class: 'fine' }, pendingNote(sc.session.ghosts.length, x)),
-          h(
-            'ul',
-            { class: 'chips' },
-            ...unknownKeys.map((k) =>
-              h(
-                'li',
-                {},
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    class: 'cchip',
-                    onclick: (e: Event) => openComponent(k, e.currentTarget as HTMLElement),
-                  },
-                  ghostIcon(),
-                  componentLabel(k).replace(/ \(.*\)/, ''),
-                ),
-              ),
-            ),
-          ),
-        );
   if (total.status === 'complete' && !sc.revealed) {
     sc.revealed = true;
     announce(`Every ghost is answered. Your true solo total is ${formatINR(total.totalPaise)}.`);
+    pushAlert('green', 'True total ready', formatINR(total.totalPaise));
   } else if (total.status !== 'complete') {
     sc.revealed = false;
   }
 
+  const foot =
+    total.status === 'complete'
+      ? h('td', { class: 'val ready' }, formatINR(total.totalPaise))
+      : h('td', { class: 'val pend' }, `Pending · ${x} unknown`);
+
   const quoted = sc.extraction.pricedLines.map((p) => h('li', {}, `${p.label.replace(/\s*:\s*$/, '')}: ${p.amountAsWritten}`));
   const tcsNote =
     total.status === 'complete' && total.tcs !== null && total.tcs > 0
-      ? h('p', { class: 'tcs' }, `Includes TCS of ${formatINR(total.tcs)}. This is recoverable when you file your income tax return.`)
-      : h('p', { class: 'tcs' }, 'TCS is shown on its own line. It is recoverable when you file your income tax return.');
+      ? `Includes TCS of ${formatINR(total.tcs)}. This is recoverable when you file your income tax return.`
+      : 'TCS is shown on its own line. It is recoverable when you file your income tax return.';
 
   const manual = h(
     'details',
@@ -766,46 +1093,77 @@ function renderTotal(): void {
 
   fill(
     panel,
-    h('h2', { id: 'total-h' }, 'True total ledger'),
+    h('p', { class: 'quote-says' }, 'Quote says ', h('strong', {}, headline), `, priced for ${sc.session.sharedFor} sharing`),
     h(
-      'p',
-      { class: 'headline-line' },
-      h('span', { class: 'lbl' }, `Quote headline, per person, ${sc.session.sharedFor} sharing (for reference)`),
-      h('span', { class: 'val' }, headline),
+      'div',
+      { class: 'card static' },
+      h(
+        'table',
+        { class: 'ledger-table' },
+        h('caption', { class: 'sr-only' }, 'True total, one row per cost'),
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Component'), h('th', { scope: 'col' }, 'State'), h('th', { scope: 'col' }, 'Amount'))),
+        h('tbody', {}, ...rows),
+        h('tfoot', {}, h('tr', {}, h('td', { colspan: '2' }, 'True solo total'), foot)),
+      ),
+      total.status === 'complete'
+        ? h('p', { class: 'fine' }, 'Every part has a confirmed amount or is confirmed as included.')
+        : h(
+            'div',
+            {},
+            h('p', { class: 'fine' }, pendingNote(sc.session.ghosts.length, x)),
+            h(
+              'ul',
+              { class: 'chips' },
+              ...unknownKeys.map((k) =>
+                h(
+                  'li',
+                  {},
+                  h(
+                    'button',
+                    { type: 'button', class: 'cchip', onclick: (e: Event) => openComponent(k, e.currentTarget as HTMLElement) },
+                    ghostIcon(),
+                    componentLabel(k).replace(/ \(.*\)/, ''),
+                  ),
+                ),
+              ),
+            ),
+          ),
     ),
-    h('ul', { class: 'ledger-lines' }, ...lines),
-    totalBlock,
-    tcsNote,
-    manual,
+    h('div', { class: 'card static' }, h('p', { class: 'tcs' }, tcsNote)),
+    h('div', { class: 'card static' }, manual),
     h(
-      'details',
-      {},
-      h('summary', {}, `What the quote says (priced for ${sc.session.sharedFor} sharing, not your price)`),
-      h('ul', { class: 'quoted' }, ...quoted),
+      'div',
+      { class: 'card static' },
+      h(
+        'details',
+        {},
+        h('summary', {}, `What the quote says (priced for ${sc.session.sharedFor} sharing, not your price)`),
+        h('ul', { class: 'quoted' }, ...quoted),
+      ),
     ),
   );
   for (const [el, paise] of counts) countUp(el, paise);
 }
 
-// ── Ghost index ───────────────────────────────────────────────────────────────
+// ── Ghost queue (left rail) ───────────────────────────────────────────────────
 
 function renderIndex(): void {
   if (!scan) return;
   const sc = scan;
   const panel = document.getElementById('index-panel') as HTMLElement;
-  const groups = GROUPS.map((grp) => {
-    const gs = sc.session.ghosts.filter((g) => groupOf(g.category) === grp.id);
+  const groups = GROUPS.map((grp2) => {
+    const gs = sc.session.ghosts.filter((g) => groupOf(g.category) === grp2.id);
     if (gs.length === 0) return null;
-    const open = gs.filter((g) => g.status === 'open').length;
     return h(
       'div',
-      { class: 'ix-group' },
-      h('h3', { id: `ix-${grp.id}` }, `${grp.title} (${open} open)`),
+      { class: `q-group grp-${grp2.id}` },
+      h('h3', { id: `ix-${grp2.id}` }, h('span', { class: 'dot' }), grp2.title, h('span', { class: 'n' }, String(gs.length))),
       h(
         'ul',
-        { class: 'ix-list', 'aria-labelledby': `ix-${grp.id}` },
+        { class: 'q-list', 'aria-labelledby': `ix-${grp2.id}` },
         ...gs.map((g) => {
           const text = g.sourceText.length > 56 ? g.sourceText.slice(0, 56).trimEnd() + '…' : g.sourceText;
+          const answered = g.status !== 'open';
           return h(
             'li',
             {},
@@ -813,21 +1171,18 @@ function renderIndex(): void {
               'button',
               {
                 type: 'button',
-                class: `ix tone-${toneOf(g.category)}${g.status !== 'open' ? ' is-answered' : ''}${sc.summoned.has(g.id) ? '' : ' pre'}`,
+                class: `ix ${grp(g)}${answered ? ' is-answered' : ''}${sc.selected === g.id ? ' is-selected' : ''}${sc.summoned.has(g.id) ? '' : ' pre'}`,
                 'data-ghost': g.id,
+                ...(sc.selected === g.id ? { 'aria-current': 'true' } : {}),
                 onclick: (e: Event) => {
                   focusMarker(g.id);
                   select(g.id, e.currentTarget as HTMLElement);
                 },
               },
-              ghostIcon(),
-              h(
-                'span',
-                { class: 'ix-text' },
-                h('span', { class: 'ix-label' }, ghostLabel(g)),
-                h('span', { class: 'ix-src' }, `“${text}”`),
-              ),
-              g.status !== 'open' ? h('span', { class: 'ix-ban' }, '✓ Banished') : null,
+              h('span', { class: 'dot', style: answered ? '--c: var(--green)' : '' }),
+              h('span', { class: 'ix-title' }, ghostLabel(g)),
+              h('span', { class: `st ${answered ? 'p-green' : g.unclear ? 'p-amber' : ''}` }, answered ? 'Answered' : g.unclear ? 'Unclear' : 'Open'),
+              h('span', { class: 'ix-src' }, `“${text}”`),
             ),
           );
         }),
@@ -836,7 +1191,7 @@ function renderIndex(): void {
   });
   fill(
     panel,
-    h('h2', { id: 'index-h' }, 'Ghost index'),
+    h('h2', { id: 'index-h' }, 'Ghost queue'),
     sc.session.ghosts.length === 0
       ? h(
           'p',
@@ -844,8 +1199,16 @@ function renderIndex(): void {
           NO_GHOSTS_TEXT + '. ',
           'The ledger shows only the amounts the quote states, and the total stays pending if any part is missing.',
         )
-      : h('div', { class: 'ix-scroll' }, ...groups),
+      : h('div', { class: 'q-groups' }, ...groups),
   );
+  panel.onkeydown = (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const rows = [...panel.querySelectorAll<HTMLElement>('button.ix:not(.pre)')];
+    const i = rows.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    e.preventDefault();
+    rows[Math.min(rows.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+  };
 }
 
 /** Read-only message box with a copy button. */
@@ -898,11 +1261,16 @@ function renderAsk(): void {
   if (!scan) return;
   const panel = document.getElementById('ask-panel') as HTMLElement;
   const msg = buildAskMessage(scan.session, seanceAsks);
-  fill(panel,
-    h('h2', { id: 'ask-h' }, 'Ask the agency'),
-    msg
-      ? messageBox(msg, 'ask-text')
-      : h('p', {}, scan.session.ghosts.length === 0 ? 'Nothing to ask. No ghosts were found in this quote.' : 'Nothing left to ask. No open ghosts affect the price.'),
+  fill(
+    panel,
+    h(
+      'div',
+      { class: 'card static' },
+      h('h2', { id: 'ask-h', tabindex: '-1' }, 'Ask the agency'),
+      msg
+        ? messageBox(msg, 'ask-text')
+        : h('p', {}, scan.session.ghosts.length === 0 ? 'Nothing to ask. No ghosts were found in this quote.' : 'Nothing left to ask. No open ghosts affect the price.'),
+    ),
   );
 }
 
@@ -948,35 +1316,65 @@ function column(label: string, day: number, entries: TimelineEntry[], side: 'a' 
   );
 }
 
+const BASIS_WORDS = { 'per-person': ' per person', 'per-couple': ' for the couple', total: ' in total', unknown: '' } as const;
+
 function renderSeance(): void {
   leaveLanding();
   scan = null;
-  document.body.classList.remove('has-sheet');
+  stageObserver?.disconnect();
   const s: Seance = buildSeance(SAMPLES.a.data as unknown as QuoteIn, SAMPLES.b.data as unknown as QuoteIn);
   const sessionB = newSession(SAMPLES.b.data);
 
-  const askHost = h('section', { id: 'ask-panel', class: 'card', 'aria-labelledby': 'ask-h', tabindex: '-1' });
+  const askHost = h('div', { id: 'ask-panel', tabindex: '-1' });
   const status = h('p', { class: 'fine', role: 'status' });
+  let drawerOpener: HTMLElement | null = null;
+  const drawer = h(
+    'aside',
+    { class: 'drawer', id: 'drawer', 'aria-labelledby': 'drawer-h', hidden: true },
+    h(
+      'div',
+      { class: 'rp-head' },
+      h('p', { class: 'rp-label', id: 'drawer-h' }, 'Message'),
+      h('button', { class: 'btn small ghosty', type: 'button', onclick: () => closeDrawer() }, 'Close'),
+    ),
+    h('div', { class: 'rp-body' }, askHost),
+  );
   const paintAsk = (): void => {
     const msg = buildAskMessage(sessionB, seanceAsks);
-    fill(askHost,
-      h('h2', { id: 'ask-h' }, 'Ask the agency'),
-      seanceAsks.length === 0
-        ? h('p', {}, 'Use “Ask about this” above to draft a question about what vanished or moved.')
-        : msg
-          ? messageBox(msg, 'ask-text')
-          : null,
+    fill(
+      askHost,
+      h(
+        'div',
+        { class: 'card static' },
+        h('h2', { id: 'ask-h', tabindex: '-1' }, 'Ask the agency'),
+        seanceAsks.length === 0
+          ? h('p', {}, 'Use “Ask about this” to draft a question about what vanished or moved.')
+          : msg
+            ? messageBox(msg, 'ask-text')
+            : null,
+      ),
     );
   };
   paintAsk();
+  const openDrawer = (from: HTMLElement | null): void => {
+    drawerOpener = from;
+    drawer.hidden = false;
+    (document.getElementById('ask-h') as HTMLElement | null)?.focus();
+  };
+  const closeDrawer = (): void => {
+    drawer.hidden = true;
+    drawerOpener?.focus();
+  };
+  drawer.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeDrawer();
+  });
 
-  const askNow = (): void => {
+  const askNow = (e: Event): void => {
     seanceAsks = [...s.questions];
     paintAsk();
     status.textContent = `Added ${seanceAsks.length} question${seanceAsks.length === 1 ? '' : 's'} to your message to the agency.`;
     announce(status.textContent);
-    askHost.focus();
-    askHost.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    openDrawer(e.currentTarget as HTMLElement);
   };
 
   const note =
@@ -986,63 +1384,90 @@ function renderSeance(): void {
         ? 'One of the quotes has no readable headline price, so no saving is shown.'
         : 'Both quotes are priced per person for two adults sharing. This is the gap between the two headline prices. It is not your solo price, which stays unknown until the agency confirms it.';
 
-  fill(app,
+  const countMark = (side: 'a' | 'b', mark: TimelineEntry['mark']): number =>
+    s.timeline.reduce((n, d) => n + d[side].filter((e) => e.mark === mark).length, 0);
+  const stat = (tone: string, n: string, label: string): HTMLElement =>
+    h('li', { class: `stat s-${tone}` }, h('div', { class: 'stat-n' }, n), h('div', { class: 'stat-l' }, label));
+  const gap = s.likeForLike && s.differencePaise !== null && s.differencePaise !== 0 ? s.differencePaise : null;
+  const changed = countMark('b', 'changed');
+  const stats = [
+    gap !== null
+      ? stat(gap > 0 ? 'green' : 'red', formatINR(Math.abs(gap)), `${gap > 0 ? 'cheaper' : 'dearer'}${BASIS_WORDS[s.basis]} in Quote B`)
+      : null,
+    stat('red', String(countMark('a', 'vanished')), 'vanished'),
+    stat('amber', String(countMark('b', 'moved')), 'moved'),
+    stat('green', String(countMark('b', 'added')), 'new'),
+    changed > 0 ? stat('teal', String(changed), 'changed') : null,
+  ];
+
+  fill(
+    app,
     h(
       'div',
-      { class: 'bar' },
-      wordmark((e) => {
-        e.preventDefault();
-        goHome();
-      }),
-      h('button', { class: 'btn ghosty', type: 'button', onclick: goHome }, '← Back'),
-      h('p', { class: 'badge' }, 'Quote Séance'),
-    ),
-    h(
-      'div',
-      { class: 'seance' },
-      candleRow(),
-      h('p', { class: 'eyebrow' }, ghostIcon(), ' Quote A and Quote B'),
-      h('h1', { id: 'seance-h', tabindex: '-1' }, s.summary.headline),
-      h('p', { class: s.warnings.length > 0 ? 'fine on-dark notice' : 'fine on-dark', role: s.warnings.length > 0 ? 'status' : null }, note),
+      { class: 'seance-page' },
       h(
-        'section',
-        { class: 'card summary', 'aria-labelledby': 'sum-h' },
-        h('h2', { id: 'sum-h' }, 'In short'),
-        ...s.summary.sentences.map((t) => h('p', {}, t)),
-        s.questions.length > 0
-          ? h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'button', onclick: askNow }, 'Ask about this'), status)
-          : null,
+        'header',
+        { class: 'topbar' },
+        wordmark((e) => {
+          e.preventDefault();
+          goHome();
+        }),
+        crumbs('Séance · Quote A vs Quote B'),
+        h(
+          'div',
+          { class: 'tb-actions' },
+          h('a', { class: 'btn', href: '#scan=a' }, 'Quote A'),
+          h('a', { class: 'btn', href: '#scan=b' }, 'Quote B'),
+          h('button', { class: 'btn primary', type: 'button', onclick: (e: Event) => openDrawer(e.currentTarget as HTMLElement) }, 'Draft message'),
+        ),
       ),
       h(
-        'section',
-        { class: 'timeline', 'aria-labelledby': 'tl-h' },
-        h('h2', { id: 'tl-h' }, 'Day by day'),
+        'div',
+        { class: 'seance' },
+        h('h1', { id: 'seance-h', tabindex: '-1' }, s.summary.headline),
+        h('p', { class: 'lede', role: s.warnings.length > 0 ? 'status' : null }, note),
+        h('ul', { class: 'stats', style: 'list-style:none;margin:0;padding:0', 'aria-label': 'Summary' }, ...stats),
         h(
-          'p',
-          { class: 'legend' },
-          h('span', { class: 'tag t-vanished' }, 'Vanished'),
-          ' in Quote A, gone from Quote B. ',
-          h('span', { class: 'tag t-moved' }, 'Moved'),
-          ' to another day. ',
-          h('span', { class: 'tag t-changed' }, 'Changed'),
-          ' wording. ',
-          h('span', { class: 'tag t-added' }, 'New'),
-          ' in Quote B. Dimmed lines are the same in both.',
+          'section',
+          { class: 'card static summary', 'aria-labelledby': 'sum-h' },
+          h('h2', { id: 'sum-h' }, 'In short'),
+          ...s.summary.sentences.map((t) => h('p', {}, t)),
+          s.questions.length > 0
+            ? h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', type: 'button', onclick: askNow }, 'Ask about this'), status)
+            : null,
         ),
         h(
-          'ol',
-          { class: 'days' },
-          ...s.timeline.map((d) =>
-            h(
-              'li',
-              { class: 'day' },
-              h('h3', {}, `Day ${d.day}`),
-              h('div', { class: 'cols' }, column('Quote A', d.day, d.a, 'a'), column('Quote B', d.day, d.b, 'b')),
+          'section',
+          { class: 'timeline', 'aria-labelledby': 'tl-h' },
+          h('h2', { id: 'tl-h' }, 'Day by day'),
+          h(
+            'p',
+            { class: 'legend' },
+            h('span', { class: 'tag t-vanished' }, 'Vanished'),
+            ' in Quote A, gone from Quote B. ',
+            h('span', { class: 'tag t-moved' }, 'Moved'),
+            ' to another day. ',
+            h('span', { class: 'tag t-changed' }, 'Changed'),
+            ' wording. ',
+            h('span', { class: 'tag t-added' }, 'New'),
+            ' in Quote B. Dimmed lines are the same in both.',
+          ),
+          h('div', { class: 'day-grid-head', 'aria-hidden': 'true' }, h('span', {}, 'Day'), h('span', {}, 'Quote A'), h('span', {}, 'Quote B')),
+          h(
+            'ol',
+            { class: 'days' },
+            ...s.timeline.map((d) =>
+              h(
+                'li',
+                { class: 'day' },
+                h('h3', {}, `Day ${d.day}`),
+                h('div', { class: 'cols' }, column('Quote A', d.day, d.a, 'a'), column('Quote B', d.day, d.b, 'b')),
+              ),
             ),
           ),
         ),
       ),
-      askHost,
+      drawer,
     ),
   );
   window.scrollTo({ top: 0 });

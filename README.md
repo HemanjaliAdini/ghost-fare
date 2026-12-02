@@ -25,6 +25,7 @@ Three anonymised real quotes (A: 6N, B: 6N-1, C: 8N, Japan, 2 adults, quoted in 
   - Ghost Audit power: [requirements](.kiro/specs/ghost-audit-power/requirements.md), [design](.kiro/specs/ghost-audit-power/design.md), [tasks](.kiro/specs/ghost-audit-power/tasks.md)
   - Edge cases and real-traveller scenarios: [requirements](.kiro/specs/edge-cases/requirements.md), [design](.kiro/specs/edge-cases/design.md), [tasks](.kiro/specs/edge-cases/tasks.md)
   - Earlier specs: [solo-quote](.kiro/specs/solo-quote/requirements.md), [landing-redesign](.kiro/specs/landing-redesign/requirements.md)
+- **Workspace redesign:** the app views follow a dark command-screen layout (ghost queue, full-bleed quote stage, True total / Ghost / Message panel). Spec: [requirements](.kiro/specs/workspace-redesign/requirements.md), [design](.kiro/specs/workspace-redesign/design.md), [tasks](.kiro/specs/workspace-redesign/tasks.md).
 - **Hooks:** [`.kiro/hooks/`](.kiro/hooks) blocks writes that contain API-key patterns, runs the tests when engine code is saved, and regenerates README context on request. What they did is recorded in [`docs/kiro-sessions/hooks.log`](docs/kiro-sessions/hooks.log).
 - **Agents:** [`quote-auditor`](.kiro/agents/quote-auditor.json) audits a quote with the Ghost Audit tools and can only write to `audits/` (see [`audits/quote-a-audit.md`](audits/quote-a-audit.md)). [`ghost-fare`](.kiro/agents/ghost-fare.json) is the development agent.
 - **Power:** [`power/ghost-audit`](power/ghost-audit) is a stdio MCP server (`extract_quote`, `assess_quote`, `diff_quotes`, `draft_agency_message`), steering and a skill, so any developer can audit quotes inside Kiro. Source is in `packages/mcp`.
@@ -163,7 +164,8 @@ Pricing checks from the first prototype: `node legacy/tests.js`.
 - `@modelcontextprotocol/sdk`: the MCP server and its in-process test client.
 - `dotenv`: loads `.env.local` for the fixture script.
 - `zod`: validates the model's JSON.
-- `@fontsource-variable/fraunces`, `@fontsource-variable/inter`, `@fontsource-variable/newsreader`, `@fontsource/ibm-plex-mono`: self-hosted OFL fonts, no runtime CDN (Inter is the UI sans).
+- `@fontsource-variable/fraunces`, `@fontsource/ibm-plex-mono`: self-hosted OFL fonts, no runtime CDN (Fraunces for the landing headline, Plex Mono for small labels).
+- Satoshi (not an npm package): the UI font, one variable woff2 in `apps/web/public/fonts/satoshi` with its ITF Free Font License, downloaded from [Fontshare](https://www.fontshare.com/fonts/satoshi).
 - Dev: `@types/node`, `@vercel/node`, `vitest`, `fast-check`, `typescript`.
 
 ## Deploy

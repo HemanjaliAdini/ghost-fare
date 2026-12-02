@@ -125,3 +125,11 @@
 2026-12-02T07:52:36Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/extract/test/api-extract.test.ts | allowed
 2026-12-02T07:52:36Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/upload-messages.test.ts | skipped (not under packages/*/src or test)
 2026-12-02T07:52:39Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/extract/test/api-extract.test.ts | tests passed 540/540
+2026-12-02T07:58:10Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/workspace-redesign/design.md | allowed
+2026-12-02T07:58:10Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/workspace-redesign/tasks.md | allowed
+2026-12-02T07:58:10Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/workspace-redesign/design.md | skipped (not under packages/*/src or test)
+2026-12-02T07:58:10Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/workspace-redesign/tasks.md | skipped (not under packages/*/src or test)
+2026-12-02T07:59:42Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | allowed
+2026-12-02T07:59:42Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | skipped (not under packages/*/src or test)
+2026-12-02T08:02:59Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/tail.part | allowed
+2026-12-02T08:02:59Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/tail.part | skipped (not under packages/*/src or test)
