@@ -508,7 +508,7 @@ function renderScan(): void {
           h(
             'div',
             { class: 'rp-head' },
-            h('p', { class: 'rp-label', id: 'rp-label' }, 'True total'),
+            h('p', { class: 'rp-label', id: 'rp-label' }, h('span', { class: 'sec-no', id: 'rp-no', 'aria-hidden': 'true' }, '04 / '), 'True total'),
             h('button', { class: 'btn small ghosty rp-close', type: 'button', onclick: () => setPane('quote') }, 'Close'),
           ),
           h(
@@ -571,8 +571,16 @@ function setTab(tab: Scan['tab']): void {
     btn?.setAttribute('tabindex', t.id === tab ? '0' : '-1');
     if (panel) panel.hidden = t.id !== tab;
   }
+  // The label keeps its own text node; "04 / " is a separate span shown on the True total tab only.
   const label = document.getElementById('rp-label');
-  if (label) label.textContent = TABS.find((t) => t.id === tab)?.label ?? '';
+  if (label) {
+    const text = TABS.find((t) => t.id === tab)?.label ?? '';
+    const node = [...label.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+    if (node) node.textContent = text;
+    else label.append(text);
+    const no = document.getElementById('rp-no');
+    if (no) no.hidden = tab !== 'total';
+  }
 }
 
 function wireTabs(): void {
@@ -1289,14 +1297,14 @@ function renderIndex(): void {
   if (!scan) return;
   const sc = scan;
   const panel = document.getElementById('index-panel') as HTMLElement;
-  const groups = GROUPS.map((grp2) => {
+  const groups = GROUPS.map((grp2, gi) => {
     // "Your trip" puts the ghosts that matter for you first inside each group. None is hidden.
     const gs = rankGhosts(sc.session.ghosts.filter((g) => groupOf(g.category) === grp2.id), prefs);
     if (gs.length === 0) return null;
     return h(
       'div',
       { class: `q-group grp-${grp2.id}` },
-      h('h3', { id: `ix-${grp2.id}` }, h('span', { class: 'dot' }), grp2.title, h('span', { class: 'n' }, String(gs.length))),
+      h('h3', { id: `ix-${grp2.id}` }, h('span', { class: 'dot' }), h('span', { class: 'sec-no', 'aria-hidden': 'true' }, `${String(gi + 1).padStart(2, '0')} / `), grp2.title, h('span', { class: 'n' }, String(gs.length))),
       h(
         'ul',
         { class: 'q-list', 'aria-labelledby': `ix-${grp2.id}` },

@@ -455,6 +455,33 @@ textarea { width: 100%; font: inherit; font-size: 13px; padding: .6rem; border-r
 .drawer .rp-head { height: 48px; }
 .drawer .rp-body { padding: 12px; }
 
+/* Lamplit backdrop: CSS only and static, behind the workspace and the séance page. Never behind the landing page. */
+.backdrop {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 30% at 50% 0%, rgba(120, 130, 220, .2), transparent 70%),
+    radial-gradient(ellipse 38% 45% at 0% 100%, rgba(255, 166, 77, .3), transparent 70%),
+    radial-gradient(ellipse 38% 45% at 100% 100%, rgba(255, 150, 70, .26), transparent 70%),
+    radial-gradient(ellipse 30% 30% at 45% 100%, rgba(255, 140, 60, .16), transparent 70%),
+    linear-gradient(180deg, #140e24 0%, #0d0a18 55%, #09070f 100%);
+}
+body.is-landing .backdrop { display: none; }
+
+/* Glassy bars and side panels from 1100px up. Below that they stay opaque. The quote page (.page) is never made translucent. */
+@media (min-width: 1100px) {
+  :is(.topbar, .stage-top, .stage-dock, .alerts, .rail, .rpanel) { background: rgba(21, 24, 31, .8); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .stage-wrap { background: transparent; }
+}
+
+/* Numbered section labels: "01 / Costs not priced". The number is its own span; the title text is untouched. */
+.sec-no { font-family: var(--mono); font-weight: 500; letter-spacing: .08em; color: var(--text-2); white-space: pre; }
+.sec-no[hidden] { display: none; }
+
+/* Bracket chips: [OPEN], [UNKNOWN]. The brackets are generated and skipped by screen readers; the DOM text is unchanged. */
+.st { gap: 0; text-transform: uppercase; letter-spacing: .04em; }
+.st::before { content: '['; content: '[' / ''; opacity: .7; padding-right: 3px; }
+.st::after { content: ']'; content: ']' / ''; opacity: .7; padding-left: 3px; }
+
 /* Motion off: no bob, slide, bloom or any other animation. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
