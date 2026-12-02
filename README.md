@@ -6,9 +6,9 @@ Upload a travel quote and ghosts appear on the exact wording that hides a cost. 
 
 **Live (no login):** https://ghost-fare.vercel.app · **Devpost:** https://devpost.com/software/ghost-fare · **Build story:** [dev.to](https://dev.to/hemanjali_adini_048197758/my-travel-quote-said-no-hidden-costs-i-built-ghost-fare-with-kiro-to-find-them-3lkn)
 
-[![Watch the 2-minute demo](https://img.youtube.com/vi/ZHm3dNrkzHM/maxresdefault.jpg)](https://youtu.be/ZHm3dNrkzHM)
+[![Watch the 2-minute demo](https://img.youtube.com/vi/232x0RMw76U/maxresdefault.jpg)](https://youtu.be/232x0RMw76U)
 
-▶️ **[Watch the 2-minute demo on YouTube](https://youtu.be/ZHm3dNrkzHM)**. Built entirely with Kiro (CLI and IDE): 8 specs, steering, 2 custom agents, hooks, an MCP server packaged as a Kiro power, property-based tests, and over 25 logged Kiro sessions.
+▶️ **[Watch the 2-minute demo on YouTube](https://youtu.be/232x0RMw76U)**. Built entirely with Kiro (CLI and IDE): 8 specs, steering, 2 custom agents, hooks, an MCP server packaged as a Kiro power, property-based tests, and over 25 logged Kiro sessions.
 
 ![Ghost Fare: ghosts on a real quote](docs/img/hero.png)
 
@@ -19,12 +19,13 @@ Ghost Fare is entered in the **Costume Contest**. The haunting is not decoration
 | Spooky element | What it tells you |
 |---|---|
 | 👻 A **ghost rises off the words** and they glow | A cost the agency didn't price is hiding in that wording |
+| 👻 A **glowing ghost on each card** in the ghost queue | Each card is one open question for the agency; its colour says which kind |
 | 🟠 An **amber** ghost | A cost with no price at all (train tickets, airfare, GST, the solo price) |
 | 🩵 A **teal** ghost | A condition that can cost you later (surcharges, "or similar" hotels, refund terms) |
 | 🔴 A **red** ghost and the "Claim contradicted" warning | The quote's own promise ("No hidden costs") is contradicted by its fine print |
 | 👥 One ghost, **"3 places in the quote"** | The same hidden cost is repeated in several places, so it is counted once |
 | 🕯️ **Holding a séance** | Two versions of a quote are compared, and the price gap is shown next to what **vanished**, **moved** or **changed** |
-| ✨ A ghost is **banished** | The agency answered, so that cost is now known |
+| ✨ A ghost is **banished**: it dissolves into wisps and its queue icon turns hollow and green | The agency answered, so that cost is now known |
 | ⏳ The **true total stays pending** | At least one cost is still unknown, and an unknown cost is never counted as zero |
 
 The haunting stays calm and readable: the quote page itself is never covered, every ghost also has a plain text label (so nothing depends on colour alone), and the motion switches off under `prefers-reduced-motion`.
