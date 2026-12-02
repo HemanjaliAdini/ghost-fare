@@ -195,7 +195,12 @@ export async function diffQuotes(input: {
       formatted: p === null ? null : formatINR(Math.abs(p)),
       direction: p === null ? 'unknown' : p > 0 ? 'b-cheaper' : p < 0 ? 'b-dearer' : 'same',
       basis:
-        'Difference between the two headline prices as written, per person. It is not a solo price.',
+        s.basis === 'per-person'
+          ? 'Difference between the two headline prices as written, per person. It is not a solo price.'
+          : 'Difference between the two headline prices as written. It is not a solo price, and a price is never halved or converted.',
+      identical: s.identical,
+      likeForLike: s.likeForLike,
+      warnings: s.warnings,
       items: s.diff.items,
       summary: s.summary,
       questions: s.questions,

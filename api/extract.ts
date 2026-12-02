@@ -35,6 +35,8 @@ const MAX_BODY_BYTES = 4 * 1024 * 1024; // 4 MB
 const DEFAULT_DAILY_CAP = 200;
 const CAP_MESSAGE =
   'The live demo has reached its daily limit. Showing the sample quote instead; try again tomorrow.';
+const TOO_LARGE_MESSAGE =
+  'A page in this file is larger than 4 MB after compression. Please upload a smaller file: a JPG of 1 to 2 MB, or a PDF with fewer pages.';
 const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
 const RATE_LIMIT_MAX = 20;
 
@@ -102,7 +104,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Size guard: check content-length header first
   const contentLength = parseInt(req.headers['content-length'] ?? '0', 10);
   if (contentLength > MAX_BODY_BYTES) {
-    res.status(413).json({ error: 'Request body too large (max 4 MB)' });
+    res.status(413).json({ error: 'Request body too large (max 4 MB)', message: TOO_LARGE_MESSAGE });
     return;
   }
 
@@ -142,7 +144,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const payloadBytes = body.slices.reduce((n, x) => n + x.length, 0);
   if (payloadBytes > MAX_BODY_BYTES) {
-    res.status(413).json({ error: 'Request body too large (max 4 MB)' });
+    res.status(413).json({ error: 'Request body too large (max 4 MB)', message: TOO_LARGE_MESSAGE });
     return;
   }
 

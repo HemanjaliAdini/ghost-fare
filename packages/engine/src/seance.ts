@@ -4,12 +4,15 @@
  * and questions for the agency. No money maths here: the amount comes from the
  * engine's diff (headline paise), and every sentence is built from diff data.
  */
-import { diffQuotes, parseHeadlinePaise, isTermsSentence } from './diff.js';
+import { diffQuotes, isTermsSentence } from './diff.js';
 import type { DiffItem, QuoteDiff } from './diff.js';
 import { formatINR } from './money.js';
+import { parseHeadline } from './headline.js';
+import type { Headline, HeadlineBasis } from './headline.js';
+import { parseOccupancy } from './occupancy.js';
 
 export interface QuoteIn {
-  header: { headline: string };
+  header: { headline: string; duration?: string; travellers?: string; roomType?: string };
   itinerary?: Array<{ day: number; type: string; text: string }>;
 }
 
@@ -40,6 +43,14 @@ export interface Summary {
 }
 
 export interface Seance {
+  /** The quotes match line for line and state the same headline price. */
+  identical: boolean;
+  /** False when the price difference compares unlike things (different length of stay or party) or cannot be computed. */
+  likeForLike: boolean;
+  /** Plain sentences explaining why a difference is hidden or not like for like. Empty when nothing is off. */
+  warnings: string[];
+  /** How the two headlines state their price, when they agree. */
+  basis: HeadlineBasis;
   diff: QuoteDiff;
   /** a minus b, in paise. Positive means Quote B is cheaper. null when a headline is missing. */
   differencePaise: number | null;
@@ -152,24 +163,50 @@ function buildTimeline(a: Item[], b: Item[], items: DiffItem[]): TimelineDay[] {
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function headlineFor(paise: number | null, anyVanished: boolean): string {
+const BASIS_PHRASE: Record<HeadlineBasis, string> = {
+  'per-person': ' per person',
+  'per-couple': ' per couple',
+  total: ' in total',
+  unknown: '',
+};
+
+export function headlineFor(paise: number | null, anyVanished: boolean, basis: HeadlineBasis = 'per-person'): string {
   if (paise === null) return 'These quotes have no comparable headline price. Here is what differs.';
   if (paise === 0) return 'Quote A and Quote B have the same headline price. Here is what differs.';
   if (paise > 0) {
-    return `Quote B is ${formatINR(paise)} per person cheaper. ${anyVanished ? 'Here is what vanished.' : 'Here is what changed.'}`;
+    return `Quote B is ${formatINR(paise)}${BASIS_PHRASE[basis]} cheaper. ${anyVanished ? 'Here is what vanished.' : 'Here is what changed.'}`;
   }
-  return `Quote B is ${formatINR(-paise)} per person dearer. Here is what changed.`;
+  return `Quote B is ${formatINR(-paise)}${BASIS_PHRASE[basis]} dearer. Here is what changed.`;
 }
 
-function buildSummary(diff: QuoteDiff, a: Item[], b: Item[]): Summary {
+const SAVE_SENTENCE: Record<HeadlineBasis, (p: number) => string> = {
+  'per-person': (p) => `You save ${formatINR(p)} each.`,
+  'per-couple': (p) => `You save ${formatINR(p)} on the price for the couple.`,
+  total: (p) => `You save ${formatINR(p)} in total.`,
+  unknown: (p) => `The headline price is ${formatINR(p)} lower.`,
+};
+const COST_SENTENCE: Record<HeadlineBasis, (p: number) => string> = {
+  'per-person': (p) => `Quote B costs ${formatINR(p)} more each.`,
+  'per-couple': (p) => `Quote B costs ${formatINR(p)} more for the couple.`,
+  total: (p) => `Quote B costs ${formatINR(p)} more in total.`,
+  unknown: (p) => `The headline price is ${formatINR(p)} higher.`,
+};
+
+interface PriceView {
+  basis: HeadlineBasis;
+  /** Show the amount in the summary as a saving or a cost. */
+  showMoney: boolean;
+}
+
+function buildSummary(diff: QuoteDiff, a: Item[], b: Item[], view: PriceView): Summary {
   const p = diff.totalDifferencePaise;
   const removed = diff.items.filter((d) => d.kind === 'removed');
   const moved = diff.items.filter((d) => d.kind === 'moved');
   const added = diff.items.filter((d) => d.kind === 'added');
   const sentences: string[] = [];
 
-  if (p !== null && p > 0) sentences.push(`You save ${formatINR(p)} each.`);
-  else if (p !== null && p < 0) sentences.push(`Quote B costs ${formatINR(-p)} more each.`);
+  if (view.showMoney && p !== null && p > 0) sentences.push(SAVE_SENTENCE[view.basis](p));
+  else if (view.showMoney && p !== null && p < 0) sentences.push(COST_SENTENCE[view.basis](-p));
 
   const lose = removed.map((d) => `${describeItem(d.text)} on Day ${d.day}`);
   const leisure = (d: DiffItem): boolean => isLeisureDay(d.newText ?? d.text);
@@ -200,7 +237,7 @@ function buildSummary(diff: QuoteDiff, a: Item[], b: Item[]): Summary {
   }
   if (sentences.length === 0) sentences.push('The two itineraries match.');
 
-  return { headline: headlineFor(p, removed.length > 0), sentences };
+  return { headline: headlineFor(p, removed.length > 0, view.basis), sentences };
 }
 
 function buildQuestions(diff: QuoteDiff, b: Item[]): string[] {
@@ -222,18 +259,99 @@ function buildQuestions(diff: QuoteDiff, b: Item[]): string[] {
 
 // ── Public entry ──────────────────────────────────────────────────────────────
 
+const nights = (d: string | undefined): number | null => {
+  const m = /(\d+)\s*nights?/i.exec(d ?? '');
+  return m?.[1] ? parseInt(m[1], 10) : null;
+};
+
+const partyKey = (q: QuoteIn): string | null => {
+  const t = q.header.travellers;
+  if (!t) return null;
+  const o = parseOccupancy(t, q.header.roomType ?? '');
+  return o.adults === null ? null : `${o.adults}a${o.children}c${o.infants}i`;
+};
+
+const BASIS_NAME: Record<HeadlineBasis, string> = {
+  'per-person': 'per person',
+  'per-couple': 'per couple',
+  total: 'as a total',
+  unknown: 'without saying for whom',
+};
+
 export function buildSeance(qa: QuoteIn, qb: QuoteIn): Seance {
   const a = (qa.itinerary ?? []).filter((i) => !isTermsSentence(i.text));
   const b = (qb.itinerary ?? []).filter((i) => !isTermsSentence(i.text));
+  const ha: Headline | null = parseHeadline(qa.header.headline);
+  const hb: Headline | null = parseHeadline(qb.header.headline);
+
+  // Compare like with like: never across currencies, never across a different basis.
+  const warnings: string[] = [];
+  const currencyClash = ha !== null && hb !== null && ha.currency !== hb.currency;
+  if (currencyClash) {
+    warnings.push(
+      `Quote A is in ${ha.currency} and Quote B is in ${hb.currency}. Ghost Fare never converts currencies, so no price difference is shown.`,
+    );
+  }
+  const basisClash = !currencyClash && ha !== null && hb !== null && ha.basis !== 'unknown' && hb.basis !== 'unknown' && ha.basis !== hb.basis;
+  if (basisClash) {
+    warnings.push(
+      `Quote A states its price ${BASIS_NAME[ha.basis]} and Quote B states its price ${BASIS_NAME[hb.basis]}. Ghost Fare never halves or doubles a price, so no price difference is shown.`,
+    );
+  }
+  const na = nights(qa.header.duration);
+  const nb = nights(qb.header.duration);
+  const unlike: string[] = [];
+  if (na !== null && nb !== null && na !== nb) {
+    unlike.push(`Quote A is ${na} nights and Quote B is ${nb} nights.`);
+  }
+  const pa = partyKey(qa);
+  const pb = partyKey(qb);
+  if (pa !== null && pb !== null && pa !== pb) {
+    unlike.push(`Quote A is priced for ${qa.header.travellers?.trim()} and Quote B for ${qb.header.travellers?.trim()}.`);
+  }
+  const hidden = currencyClash || basisClash;
+  if (unlike.length > 0 && !hidden) warnings.push(`${unlike.join(' ')} The price difference is not like for like.`);
+
+  const basis: HeadlineBasis = ha && hb ? (ha.basis !== 'unknown' ? ha.basis : hb.basis) : 'unknown';
+  const paiseA = hidden ? null : ha !== null && ha.currency === 'INR' ? ha.paise : null;
+  const paiseB = hidden ? null : hb !== null && hb.currency === 'INR' ? hb.paise : null;
   const diff = diffQuotes(
-    { itinerary: qa.itinerary ?? [], headlinePaise: parseHeadlinePaise(qa.header.headline) },
-    { itinerary: qb.itinerary ?? [], headlinePaise: parseHeadlinePaise(qb.header.headline) },
+    { itinerary: qa.itinerary ?? [], headlinePaise: paiseA },
+    { itinerary: qb.itinerary ?? [], headlinePaise: paiseB },
   );
+  const likeForLike = !hidden && unlike.length === 0;
+
+  const sameHeadline =
+    ha !== null && hb !== null
+      ? ha.paise === hb.paise && ha.currency === hb.currency && ha.basis === hb.basis
+      : qa.header.headline.trim() === qb.header.headline.trim();
+  const identical = diff.items.length === 0 && a.length === b.length && sameHeadline && likeForLike;
+
+  const summary = buildSummary(diff, a, b, { basis, showMoney: likeForLike });
+  if (identical) {
+    summary.headline = 'These two quotes are identical.';
+    summary.sentences = ['Nothing vanished, moved or changed, and the headline price is the same.'];
+  } else if (currencyClash) {
+    summary.headline = 'These quotes are in different currencies, so no price difference is shown.';
+  } else if (basisClash) {
+    summary.headline = 'These quotes state their prices differently, so no price difference is shown.';
+  } else if (!likeForLike && diff.totalDifferencePaise !== null) {
+    const p = diff.totalDifferencePaise;
+    summary.headline =
+      p === 0
+        ? 'The headline prices match, but the two quotes are not like for like. Here is what differs.'
+        : `Quote B’s headline price is ${formatINR(Math.abs(p))} ${p > 0 ? 'lower' : 'higher'}, but the two quotes are not like for like. Here is what differs.`;
+  }
+
   return {
+    identical,
+    likeForLike,
+    warnings,
+    basis,
     diff,
     differencePaise: diff.totalDifferencePaise,
     timeline: buildTimeline(a, b, diff.items),
-    summary: buildSummary(diff, a, b),
+    summary,
     questions: buildQuestions(diff, b),
   };
 }

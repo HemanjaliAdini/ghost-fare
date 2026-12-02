@@ -97,3 +97,83 @@ export function formatINR(paise: number): string {
 
   return `₹${groups.join(',')},${last3}`;
 }
+
+// ── Parsing amounts typed by a person ────────────────────────────────────────
+
+export type AmountParse = { ok: true; paise: number } | { ok: false; message: string };
+
+/** Largest amount accepted: ₹100 crore, in paise. Keeps every value a safe integer. */
+export const MAX_AMOUNT_PAISE = 10_000_000_000_000;
+
+const HELP = 'Try 145000, 1,45,000, 1.5 lakh or 150k.';
+const FOREIGN =
+  /[¥$€£]|\b(?:usd|jpy|eur|gbp|aud|sgd|yen|dollars?|euros?|pounds?)\b/i;
+
+/** Units, in paise per 1.0 of the unit. */
+const UNIT_PAISE: Record<string, bigint> = {
+  '': 100n,
+  k: 100_000n,
+  thousand: 100_000n,
+  l: 10_000_000n,
+  lac: 10_000_000n,
+  lacs: 10_000_000n,
+  lakh: 10_000_000n,
+  lakhs: 10_000_000n,
+  cr: 1_000_000_000n,
+  crore: 1_000_000_000n,
+  crores: 1_000_000_000n,
+};
+
+/**
+ * parseAmount – reads an amount a traveller typed or an agency wrote, as rupees.
+ *
+ * Accepts "150000", "1,50,000", "150,000", "1.5 lakh", "1.5L", "150k",
+ * "₹1,50,000/-", "Rs. 150000", "INR 150000" and decimals to the paisa ("1500.50").
+ * Never converts currencies and never guesses: a negative amount, a ¥ $ € £ amount
+ * and anything unreadable all return a message. A typed "0" is an explicit zero, the
+ * same as before; text with no digit never parses. Integer arithmetic only.
+ */
+export function parseAmount(raw: string): AmountParse {
+  const text = raw.normalize('NFKC').trim();
+  if (text === '') return { ok: false, message: 'Enter an amount, for example 1,45,000.' };
+  if (FOREIGN.test(text))
+    return { ok: false, message: 'Ghost Fare only takes rupees (₹) and never converts other currencies. Enter the amount in rupees.' };
+  if (/^[\s(]*[-−–]/.test(text) || /\bminus\b/i.test(text))
+    return { ok: false, message: 'An amount cannot be negative.' };
+
+  const m =
+    /^(?:₹|rs\.?|inr)?\s*(\d+(?:,\d+)*)(?:\.(\d+))?\s*(k|thousand|lakhs?|lacs?|l|crores?|cr)?\s*(?:\/-|only)?\s*\.?$/i.exec(text);
+  if (!m?.[1]) return { ok: false, message: `I could not read that as a rupee amount. ${HELP}` };
+
+  const intRaw = m[1];
+  const frac = m[2] ?? '';
+  const unit = (m[3] ?? '').toLowerCase();
+  if (intRaw.includes(',')) {
+    // Indian (1,50,000) or Western (150,000) grouping only; a unit never follows grouped digits.
+    const indian = /^\d{1,2}(?:,\d{2})*,\d{3}$/.test(intRaw);
+    const western = /^\d{1,3}(?:,\d{3})+$/.test(intRaw);
+    if ((!indian && !western) || unit !== '')
+      return { ok: false, message: `I could not read that as a rupee amount. ${HELP}` };
+  }
+  const digits = BigInt(intRaw.replace(/,/g, '') + frac);
+  const scale = 10n ** BigInt(frac.length);
+  const numerator = digits * UNIT_PAISE[unit]!;
+  if (numerator % scale !== 0n)
+    return { ok: false, message: 'An amount can have at most two decimal places (paise).' };
+  const paise = numerator / scale;
+  if (paise > BigInt(MAX_AMOUNT_PAISE)) return { ok: false, message: 'That amount looks too large. Check it and try again.' };
+  return { ok: true, paise: Number(paise) };
+}
+
+/**
+ * formatINRExact – like formatINR but keeps the paise, so nothing is lost:
+ * 15050 → "₹150.50", 13032900 → "₹1,30,329".
+ */
+export function formatINRExact(paise: number): string {
+  if (!Number.isInteger(paise) || paise < 0) {
+    throw new RangeError(`formatINRExact: expected a non-negative integer paise, got ${paise}`);
+  }
+  const whole = formatINR(paise - (paise % 100));
+  const rem = paise % 100;
+  return rem === 0 ? whole : `${whole}.${String(rem).padStart(2, '0')}`;
+}

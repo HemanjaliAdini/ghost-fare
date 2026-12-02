@@ -8,6 +8,9 @@ import { extractInBatches, type BatchOutcome, type ExtractOutcome } from './batc
 import {
   PAGE_WIDTH, TILE_HEIGHT, MAX_PDF_PAGES, planBands, planTiles, type Band,
 } from './tiles.js';
+import {
+  UploadError, UNSUPPORTED_MESSAGE, isPdf, isImageFile, pageCapNotice, scaleForWidth, statusMessage,
+} from './upload-messages.js';
 
 export { PAGE_WIDTH };
 
@@ -43,13 +46,14 @@ export async function loadPages(file: File, onProgress: (msg: string) => void): 
   let bands: Band[] = [];
   const notices: string[] = [];
 
-  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+  if (isPdf(file)) {
     const pdfjs = await import('pdfjs-dist');
     const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
     pdfjs.GlobalWorkerOptions.workerSrc = worker;
     const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
     const count = Math.min(pdf.numPages, MAX_PDF_PAGES);
-    if (pdf.numPages > count) notices.push(`Only the first ${count} pages were read.`);
+    const capNotice = pageCapNotice(pdf.numPages, count);
+    if (capNotice) notices.push(capNotice);
     const pages = [];
     for (let n = 1; n <= count; n++) {
       const page = await pdf.getPage(n);
@@ -70,10 +74,11 @@ export async function loadPages(file: File, onProgress: (msg: string) => void): 
       canvases.push(canvas);
     }
     await pdf.destroy();
-  } else if (file.type.startsWith('image/')) {
+  } else if (isImageFile(file)) {
     onProgress('Reading image…');
+    // createImageBitmap applies the photo's EXIF rotation, so a phone photo taken sideways is upright.
     const bmp = await createImageBitmap(file);
-    const scale = PAGE_WIDTH / bmp.width;
+    const scale = scaleForWidth(bmp.width, PAGE_WIDTH);
     const plan = planBands([bmp.height * scale]);
     if (plan.truncated) notices.push(PARTIAL);
     bands = plan.bands;
@@ -84,7 +89,7 @@ export async function loadPages(file: File, onProgress: (msg: string) => void): 
     }
     bmp.close();
   } else {
-    throw new Error('Please choose a PDF or an image (PNG, JPG).');
+    throw new UploadError(UNSUPPORTED_MESSAGE);
   }
   const urls: string[] = [];
   for (const c of canvases) urls.push(await toUrl(c));
@@ -149,10 +154,10 @@ async function postOnce(slices: string[]): Promise<BatchOutcome> {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ slices }),
     });
-    if (res.status === 429) return { ok: false, reason: 'The reader is busy right now (rate limit).', retryable: true };
-    if (res.status === 413 || res.status === 400)
-      return { ok: false, reason: 'The reader could not accept this file.', retryable: false };
-    if (!res.ok) return { ok: false, reason: 'The reader is not available right now.', retryable: true };
+    if (!res.ok) {
+      const m = statusMessage(res.status);
+      return { ok: false, reason: m.reason, retryable: m.retryable };
+    }
     const json: unknown = await res.json();
     const fb = json as { fallback?: boolean; message?: unknown } | null;
     if (fb?.fallback) {

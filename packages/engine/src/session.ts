@@ -5,7 +5,10 @@
  */
 import { applyRules } from './rules.js';
 import { buildTotal, applyConfirmedSoloRate } from './quote.js';
-import { parsePaise, formatINR } from './money.js';
+import { parseAmount, formatINR } from './money.js';
+import { parseOccupancy } from './occupancy.js';
+import { scrubPersonal } from './privacy.js';
+import { PEAK_DATES_SENTENCE } from './edge-rules.js';
 import { makeGhost, resetGhostCounter } from './ghost.js';
 import type { ExtractionResultShape } from './rules.js';
 import type {
@@ -188,6 +191,27 @@ export function buildGhosts(ex: Extraction): UiGhost[] {
 
   // Deterministic rule ghosts: keep those that add something new.
   for (const r of applyRules(ex)) {
+    if (r.rule !== undefined) {
+      // Edge-case rules (R1.x, R2.3) name their own component and cite narrow wording.
+      // They are only dropped when a ghost of the same category has the same wording,
+      // and the peak-dates rule merges into an existing price-volatility ghost.
+      if (r.rule === 'R1.9') {
+        const at = out.findIndex((o) => o.category === 'price-volatility');
+        if (at >= 0) {
+          const o = out[at]!;
+          out[at] = {
+            ...o,
+            reason: o.reason.includes(PEAK_DATES_SENTENCE) ? o.reason : `${o.reason} ${PEAK_DATES_SENTENCE}`,
+            rule: o.rule ?? 'R1.9',
+          };
+          continue;
+        }
+      }
+      const wording = normText(r.sourceText);
+      if (out.some((o) => o.category === r.category && normText(o.sourceText) === wording)) continue;
+      out.push(toUi(r, null));
+      continue;
+    }
     const componentKey = componentFor(r.category, r.sourceText);
     const dup = out.some(
       (o) =>
@@ -218,14 +242,58 @@ export function buildComponents(ex: Extraction, ghosts: UiGhost[]): QuoteCompone
     .map((k) => ({ key: k, label: COMPONENT_LABEL[k], state: { kind: 'unknown' as const } }));
 }
 
+/** The amount of the first priced line whose label matches, as paise, or null. */
+function quotedAmount(ex: Extraction, label: RegExp): number | null {
+  for (const p of ex.pricedLines) {
+    if (!label.test(p.label.trim())) continue;
+    const a = parseAmount(p.amountAsWritten);
+    if (a.ok) return a.paise;
+  }
+  return null;
+}
+
+/**
+ * For a quote priced for one traveller, take each component's amount from its own
+ * quoted line (Land Cost, GST, TCS, Visa), but only for components no ghost refers
+ * to. If the quote has its own "Total Cost" line, the parts must add up to it,
+ * otherwise nothing is taken and the total stays pending. Nothing is divided,
+ * scaled or guessed here.
+ */
+function seedFromQuote(ex: Extraction, components: QuoteComponent[], ghosts: UiGhost[]): QuoteComponent[] {
+  const blocked = new Set(ghosts.map((g) => g.componentKey).filter((k): k is ComponentKey => k !== null));
+  const lines: Partial<Record<ComponentKey, RegExp>> = {
+    land: /^land\s+cost\b/i,
+    gst: /\bgst\b/i,
+    tcs: /\btcs\b/i,
+    visa: /\bvisa\b/i,
+  };
+  const seeds = new Map<ComponentKey, number>();
+  for (const c of components) {
+    const re = lines[c.key];
+    if (!re || blocked.has(c.key)) continue;
+    const paise = quotedAmount(ex, re);
+    if (paise !== null) seeds.set(c.key, paise);
+  }
+  const stated = quotedAmount(ex, /^total\s+cost\b/i);
+  if (stated !== null) {
+    const complete = components.every((c) => seeds.has(c.key));
+    const sum = [...seeds.values()].reduce((a, b) => a + b, 0);
+    if (!complete || sum !== stated) return components;
+  }
+  return components.map((c) => (seeds.has(c.key) ? { ...c, state: { kind: 'amount' as const, paise: seeds.get(c.key)! } } : c));
+}
+
 export function newSession(ex: Extraction): Session {
   const ghosts = buildGhosts(ex);
-  const priced = Number(/(\d+)/.exec(ex.header.travellers)?.[1] ?? '2');
+  const occ = parseOccupancy(ex.header.travellers, ex.header.roomType);
+  const priced = Math.max(occ.adults ?? Number(/(\d+)/.exec(ex.header.travellers)?.[1] ?? '2'), 1);
+  let components = buildComponents(ex, ghosts);
+  if (priced === 1) components = seedFromQuote(ex, components, ghosts);
   return {
     ghosts,
-    components: buildComponents(ex, ghosts),
-    occupancy: { pricedFor: Math.max(priced, 1), actualCount: 1 },
-    sharedFor: Math.max(priced, 1),
+    components,
+    occupancy: { pricedFor: priced, actualCount: 1 },
+    sharedFor: priced,
   };
 }
 
@@ -311,13 +379,14 @@ export function computeTotal(s: Session): TotalResult {
   return buildTotal({ components: s.components, occupancy: s.occupancy }).total;
 }
 
-/** Parse a rupee string typed by the traveller into paise, or null if invalid. */
+/**
+ * Parse a rupee amount typed by the traveller into paise, or null if invalid.
+ * Accepts "150000", "1,50,000", "1.5 lakh", "150k", "₹1,50,000/-", "Rs. 150000".
+ * See parseAmount for the message that explains a rejection.
+ */
 export function parseRupees(raw: string): number | null {
-  try {
-    return parsePaise(raw);
-  } catch {
-    return null;
-  }
+  const a = parseAmount(raw);
+  return a.ok ? a.paise : null;
 }
 
 // ── Counting and the message to the agency ────────────────────────────────────
@@ -335,9 +404,13 @@ export function buildAskMessage(s: Session, extra: readonly string[] = []): stri
       if (doneKeys.has(g.componentKey)) continue;
       doneKeys.add(g.componentKey);
     }
-    if (!lines.includes(g.question)) lines.push(g.question);
+    const q = scrubPersonal(g.question);
+    if (!lines.includes(q)) lines.push(q);
   }
-  for (const q of extra) if (!lines.includes(q)) lines.push(q);
+  for (const raw of extra) {
+    const q = scrubPersonal(raw);
+    if (!lines.includes(q)) lines.push(q);
+  }
   return [
     'Hello, thank you for the quote. I am travelling alone (one adult, single room), so I would like to check a few things before I pay:',
     '',

@@ -11,6 +11,8 @@
  * is REMOVED in 6N-1 vs 6N.
  */
 
+import { parseHeadline } from './headline.js';
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export type ChangeKind = 'removed' | 'added' | 'moved' | 'changed';
@@ -297,12 +299,10 @@ export function diffQuotes(a: DiffInputShape, b: DiffInputShape): QuoteDiff {
 
 /**
  * parseHeadlinePaise – extract INR paise from a headline string like
- * "₹1,36,654 /person" or "₹1,30,329/person". Returns null if not parseable.
+ * "₹1,36,654 /person", "Rs 1,30,329 per person" or "INR 1.3 lakh pp".
+ * Returns null if not parseable or not in rupees. See headline.ts for the basis.
  */
 export function parseHeadlinePaise(headline: string): number | null {
-  if (!headline) return null;
-  const match = /₹\s*([\d,]+)/.exec(headline);
-  if (!match?.[1]) return null;
-  const rupees = parseInt(match[1].replace(/,/g, ''), 10);
-  return isNaN(rupees) ? null : rupees * 100;
+  const h = parseHeadline(headline);
+  return h !== null && h.currency === 'INR' ? h.paise : null;
 }

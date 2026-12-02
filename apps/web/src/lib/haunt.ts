@@ -70,3 +70,23 @@ export function summonOrder<T extends Claimable & { id: string }>(
   });
   return indexed.map((x) => x.g);
 }
+
+// ── Zero-ghost quotes ─────────────────────────────────────────────────────────
+
+export const NO_GHOSTS_TEXT = 'No ghosts found in this quote';
+
+/** What the header badge shows: a sentence, or the live count of open ghosts. */
+export function badgeState(total: number, summoned: number, open: number): { text: string } | { open: number } {
+  if (total === 0) return { text: NO_GHOSTS_TEXT };
+  if (summoned === 0) return { text: 'Summoning ghosts…' };
+  if (open === 0 && summoned === total) return { text: 'No open ghosts' };
+  return { open };
+}
+
+/** Why the total is pending. With no ghosts, the reason is a part the quote does not state. */
+export function pendingNote(ghostCount: number, unknownParts: number): string {
+  if (ghostCount === 0) {
+    return `${unknownParts} part${unknownParts === 1 ? '' : 's'} of the price ${unknownParts === 1 ? 'is' : 'are'} not stated in the quote. An unknown cost is never counted as zero.`;
+  }
+  return `${unknownParts} ghost${unknownParts === 1 ? ' stands' : 's stand'} between you and it. An unknown cost is never counted as zero.`;
+}

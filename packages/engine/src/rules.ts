@@ -9,11 +9,14 @@
  *   R-VISA     Visa line present but no itemised breakdown
  *   R-FLIGHTS  No airfare in inclusions and no airfare priced line
  *   R-NOSHOW   "No hidden costs" / "Transparent Pricing" + non-empty exclusions list
- *   R-OCCUPANCY  Traveller count > 1 or room type implies sharing
+ *   R-OCCUPANCY  Traveller count > 1 or room type implies sharing; child or infant pricing
+ *   R1.1 to R1.11  Real-traveller rules, see edge-rules.ts
  */
 
 import type { Ghost, GhostCategory } from './types.js';
 import { makeGhost } from './ghost.js';
+import { parseOccupancy } from './occupancy.js';
+import { applyEdgeRules } from './edge-rules.js';
 
 // ── Shared type import (avoid circular deps) ─────────────────────────────────
 // We import just the shape we need; the actual ExtractionResult lives in
@@ -26,6 +29,8 @@ export interface ExtractionResultShape {
     roomType: string;
     inclusions: string[];
     headline: string;
+    /** e.g. "6 Nights 7 Days". Optional. */
+    duration?: string;
   };
   pricedLines: Array<{
     label: string;
@@ -34,6 +39,8 @@ export interface ExtractionResultShape {
   terms: {
     exclusions: string[];
     surcharges: string[];
+    /** Cancellation and refund lines. Optional for back-compat. */
+    cancellation?: string[];
     /** Standard check-out time from terms, e.g. "10 AM" or "10:00". Optional for back-compat. */
     standardCheckOutTime?: string | null;
     /** Standard check-in time from terms, e.g. "3 PM" or "15:00". Optional for back-compat. */
@@ -84,22 +91,16 @@ function matchesAny(text: string, patterns: RegExp[]): boolean {
 
 // ── R-OCCUPANCY ───────────────────────────────────────────────────────────────
 
-const OCCUPANCY_PATTERNS = [
-  /\b(\d+)\s*adults?\b/i,
-  /\btwin\s*shar/i,
-  /\bdouble\s*(bed|room|occupancy)/i,
-  /\b2\s*pax\b/i,
-];
-
 /**
- * R-OCCUPANCY – solo traveller sees a quote priced for 2+ people.
- * Raises when: traveller count > 1 OR room type indicates sharing.
+ * R-OCCUPANCY – the quote is priced for more than one traveller or a shared room.
+ * Raises when: traveller count > 1 OR room type indicates sharing (twin, double,
+ * sharing). One adult in a room that does not say "shared" raises nothing.
+ * A child or infant in the party raises a second ghost asking for child pricing.
  */
 export function ruleOccupancy(result: ExtractionResultShape): Ghost[] {
   const { travellers, roomType } = result.header;
-
-  const adultsMatch = /\b(\d+)\s*adults?\b/i.exec(travellers);
-  const travellerCount = adultsMatch?.[1] ? parseInt(adultsMatch[1], 10) : 1;
+  const occ = parseOccupancy(travellers, roomType);
+  const travellerCount = occ.adults ?? 1;
 
   const roomImpliesSharing = matchesAny(roomType, [
     /twin/i,
@@ -108,17 +109,39 @@ export function ruleOccupancy(result: ExtractionResultShape): Ghost[] {
     /2\s*(beds?|adults?)/i,
   ]);
 
+  const out: Ghost[] = [];
   if (travellerCount > 1 || roomImpliesSharing) {
-    return [
+    const who =
+      travellerCount === 3
+        ? '3 people in triple sharing'
+        : travellerCount > 1
+          ? `${travellerCount} people`
+          : 'shared occupancy';
+    out.push(
       ghost(
         'occupancy',
         `${travellers}, ${roomType}`,
-        `The quote is priced for ${travellerCount > 1 ? travellerCount + ' people' : 'shared occupancy'}. The solo land rate is unknown — do not halve the price.`,
+        `The quote is priced for ${who}. The solo land rate is unknown — do not halve the price.`,
         `Could you confirm the land package price for a solo traveller in a single room?`,
       ),
-    ];
+    );
   }
-  return [];
+
+  if (occ.children + occ.infants > 0) {
+    const span = /\b(?:\d+|one|two|three|an?)?\s*(?:child(?:ren)?|kids?|chd|infants?|inf)\b[^,;]*/i.exec(travellers)?.[0]?.trim();
+    out.push(
+      makeGhost({
+        category: 'occupancy',
+        sourceText: span && span.length > 0 ? span : travellers,
+        reason: `Child pricing is not shown. The quote lists ${span && span.length > 0 ? `“${span}”` : 'a child or infant'}, and a child or infant can be priced differently from an adult. The quote shows no separate child price.`,
+        question:
+          'How is the child or infant priced: is it part of the per-person price or charged separately, and what does it depend on (age, bed, meals)?',
+        componentKey: null,
+        rule: 'R2.3',
+      }),
+    );
+  }
+  return out;
 }
 
 // ── R-FLIGHTS ─────────────────────────────────────────────────────────────────
@@ -408,5 +431,6 @@ export function applyRules(result: ExtractionResultShape): Ghost[] {
     ...ruleTaxTreatment(result),
     ...ruleCheckOutTime(result),
     ...ruleCityMismatch(result),
+    ...applyEdgeRules(result),
   ];
 }

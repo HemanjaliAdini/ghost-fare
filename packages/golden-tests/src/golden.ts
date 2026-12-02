@@ -74,3 +74,41 @@ export function checkGolden(name: QuoteName, golden: Golden, ghosts: UiGhost[] =
   const snippet = hit ? hit.sourceText.replace(/\s+/g, ' ').slice(0, 60) : '';
   return { golden, found: hit !== undefined, matched: hit ? `${hit.label}: “${snippet}${hit.sourceText.length > 60 ? '…' : ''}”` : null };
 }
+
+// ── Real-traveller checks (R1.1 to R1.11, .kiro/specs/edge-cases) ─────────────
+
+export interface RealTravellerCheck {
+  /** Rule id, "R1.1" … "R1.11". The session ghost carries it as `rule`. */
+  rule: string;
+  description: string;
+  /** Quotes the rule fires on. The test also asserts it does NOT fire on the others. */
+  expectedIn: QuoteName[];
+  /** Why the rule stays quiet on the sample quotes (only for rules that fire on none or some). */
+  quiet?: string;
+}
+
+export const REAL_TRAVELLER: RealTravellerCheck[] = [
+  { rule: 'R1.1', description: 'Only breakfast is listed: lunches and dinners are not included', expectedIn: ALL },
+  { rule: 'R1.2', description: 'Attraction named without "tickets included": entry tickets may be extra', expectedIn: ['quote-c'], quiet: 'A and B say "Tickets included" on every tour and attraction' },
+  { rule: 'R1.3', description: 'Bullet-train leg with no word on luggage: large suitcases need a seat or forwarding', expectedIn: ALL },
+  { rule: 'R1.4', description: 'Trip departs from a city it already left: return journey not priced', expectedIn: [], quiet: 'each quote departs from the last city it stays in' },
+  { rule: 'R1.5', description: 'Hotels listed with no word on city or accommodation tax', expectedIn: [], quiet: 'all three name "city taxes" in the exclusions' },
+  { rule: 'R1.6', description: 'Travel insurance is not included', expectedIn: ALL },
+  { rule: 'R1.7', description: 'Visa included, but what the amount covers is not described', expectedIn: [], quiet: 'a priced Visa line exists, so G6 already covers it' },
+  { rule: 'R1.8', description: 'Personal expenses excluded: card markup, ATM fees and cash-only places', expectedIn: ALL },
+  { rule: 'R1.9', description: 'Price may change and no date fixes the season: peak dates (merged with the price-change ghost)', expectedIn: ALL },
+  { rule: 'R1.10', description: 'Tour includes shopping stops', expectedIn: [], quiet: 'no shopping-stop wording; "Shopping Street" is a place name' },
+  { rule: 'R1.11', description: 'No refund for unused services on days that depend on trains, ferries or ropeways', expectedIn: ['quote-c'], quiet: 'only C carries the "No refunds for unused services" clause' },
+];
+
+export interface RealTravellerResult {
+  check: RealTravellerCheck;
+  fires: boolean;
+  /** The ghosts raised by this rule on this quote. */
+  ghosts: UiGhost[];
+}
+
+export function checkRealTraveller(name: QuoteName, check: RealTravellerCheck, ghosts: UiGhost[] = ghostsFor(name)): RealTravellerResult {
+  const hits = ghosts.filter((g) => g.rule === check.rule);
+  return { check, fires: hits.length > 0, ghosts: hits };
+}

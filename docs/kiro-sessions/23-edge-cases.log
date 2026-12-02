@@ -1,0 +1,171 @@
+I'll start with the spec and the repo layout.
+[tool] Reading requirements.md:1, listing edge-cases, listing steering
+[tool] status: Completed
+[tool] Reading listing Ghost-Fare, package.json:1
+[tool] status: Completed
+[tool] Reading rules.ts:1, types.ts:1, ghost.ts:1, index.ts:1, money.ts:1
+[tool] Reading golden.ts:1, golden-report.ts:1, test-summary.mjs:1, tasks.md:1
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading session.ts:1, seance.ts:1
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && git status --short | head -20; ls fixtures; ls apps/web/src/lib; python3 - <<'E' import json for q in 'abc': d=json.load(open(f'fixtures/quote-{q}.js...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat docs/kiro-sessions/23-edge-cases.log | head -30; python3 - <<'E' import json for q in 'abc': d=json.load(open(f'fixtures/quote-{q}.json')) print(...
+[tool] Reading upload.ts:1, model.ts:1, whatsapp.ts:1, seance.ts:1
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && grep -n "parseRupees\|loadPages\|catch\|notice\|seance\|buildSeance\|ghosts.length\|computeTotal\|function \|ledger\|identical" apps/web/src/main.ts ...
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat api/extract.ts; cat vitest.config.ts; cat packages/engine/package.json; grep -n "parseHeadlinePaise" -A25 packages/engine/src/diff.ts | head -60
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading main.ts:181-240, main.ts:286-347, main.ts:496-525, main.ts:641-670, main.ts:673-787, main.ts:926-1030
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' import json for q in 'abc': d=json.load(open(f'fixtures/quote-{q}.json')) print('=====',q) for c in d['candidateGhosts']: print(c[...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat packages/engine/src/quote.ts; sed -n 1,200p packages/engine/src/component.ts | head -120; grep -rn "parseHeadlinePaise\|parseRupees\|headlineFor"...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat packages/mcp/src/schemas.ts; grep -n "buildAskMessage\|parseHeadlinePaise\|headlineFor\|buildSeance" packages/mcp/src/tools.ts; cat apps/web/src/...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run 2>&1 | tail -15; sed -n 180,230p packages/mcp/src/tools.ts; sed -n 1,60p apps/web/test/seance.test.ts
+[tool] status: Completed
+[tool] Creating design.md
+[tool] Creating tasks.md
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/engine/src && python3 - <<'E' import re p='types.ts'; s=open(p).read() s=s.replace(""" /** The component this ghost is associated with, if any....
+[tool] status: Completed
+[tool] Creating headline.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/engine/src && python3 - <<'E' p='headline.ts'; s=open(p).read() s=s.replace("""const PER_PERSON = /(?:\\bper\\s*(?:person|adult|pax|head|travel...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/engine/src && python3 - <<'E' p='diff.ts'; s=open(p).read() s=s.replace(""" return parseHeadline(headline)?.paise ?? null;""",""" const h = par...
+[tool] status: Completed
+Now occupancy and privacy modules.
+[tool] Creating occupancy.ts
+[tool] Creating privacy.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/engine/src && python3 - <<'E' p='privacy.ts'; s=open(p).read() s=s.replace("(?:Mr|Mrs|Ms|Miss|Mx|Dr|Shri|Smt|Sri)","(?:Mr|Mrs|Ms|Miss|Mx|Dr|Shr...
+[tool] status: Completed
+[tool] status: Failed
+[tool] Creating edge-rules.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/engine/src && python3 - <<'E' p='rules.ts'; s=open(p).read() # header comment + imports s=s.replace("""import type { Ghost, GhostCategory } fro...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/engine/src && python3 - <<'E' p='session.ts'; s=open(p).read() s=s.replace("""import { parsePaise, formatINR } from './money.js';""","""import ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/packages/engine/src && python3 - <<'E' p='seance.ts'; s=open(p).read() s=s.replace("""import { diffQuotes, parseHeadlinePaise, isTermsSentence } from '....
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run 2>&1 | grep -v "✓" | head -60
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -n 1,75p packages/mcp/test/properties.test.ts; grep -n "applyAnswers" -A30 packages/mcp/src/tools.ts | head -60
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='packages/engine/src/money.ts'; s=open(p).read() s=s.replace(""" if (paise === 0n) return { ok: false, message: 'Zero is not an amo...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat > /tmp/probe.ts <<'E' import { readFileSync } from 'node:fs'; import { newSession } from '/Users/hemanjaliadini/Ghost-Fare/packages/engine/src/se...
+[tool] status: Completed
+[tool] Creating upload-messages.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && python3 - <<'E' p='lib/upload-messages.ts'; s=open(p).read() s=s.replace(""" if (isPdf(file)) { if (name === 'InvalidPDFException' || na...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && sed -n 586,606p main.ts; sed -n 783,835p main.ts; sed -n 296,300p main.ts; sed -n 16,30p main.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && sed -n 240,284p main.ts; sed -n 877,900p main.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && python3 - <<'E' p='lib/haunt.ts'; s=open(p).read() s+=''' // ── Zero-ghost quotes ────────────────...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare/apps/web/src && grep -n "\.notice\|\.on-dark\|\.no-ghosts" styles.css | head; python3 - <<'E' p='main.ts'; s=open(p).read() s=s.replace(" parseRupees,\n...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='api/extract.ts'; s=open(p).read() s=s.replace("""const RATE_LIMIT_WINDOW_MS""","""const TOO_LARGE_MESSAGE = 'A page in this file i...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='packages/mcp/src/tools.ts'; s=open(p).read() s=s.replace(""" basis: 'Difference between the two headline prices as written, pe...
+[tool] status: Completed
+[tool] Creating edge-rules.test.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run packages/engine/test/edge-rules.test.ts 2>&1 | grep -v "^ *✓" | head -80
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='packages/engine/src/edge-rules.ts'; s=open(p).read() s=s.replace("'Does the package cover any payment costs on the trip, such as a...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run packages/engine/test/edge-rules.test.ts 2>&1 | grep -B3 -A18 "FAIL"
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='packages/engine/src/edge-rules.ts'; s=open(p).read() s=s.replace("'Which meals besides breakfast are included, if any? Please list...
+[tool] status: Completed
+[tool] Creating edge-inputs.test.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run packages/engine/test/edge-inputs.test.ts 2>&1 | grep -v "^ *✓" | head -150
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='packages/engine/test/edge-inputs.test.ts'; s=open(p).read() s=s.replace("toBe('…, 2 Adults');\n expect(scrubPersonal('Passenger"...
+[tool] status: Completed
+[tool] Creating upload-messages.test.ts
+[tool] Creating api-extract.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npx vitest run apps/web/test/upload-messages.test.ts packages/extract/test/api-extract.test.ts 2>&1 | grep -v "^ *✓" | head -60
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='apps/web/test/upload-messages.test.ts'; s=open(p).read() s=s.replace(""" fc.property(fc.string({ maxLength: 60 }), fc.constantFrom...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -n 1,40p packages/golden-tests/test/golden.test.ts; tail -40 packages/golden-tests/test/golden.test.ts
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && cat >> packages/golden-tests/src/golden.ts <<'E' // ── Real-traveller checks (R1.1 to R1.11, .kiro/specs/edge-cases) ─────────...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' s=open('scripts/golden-report.ts').read() # split out i=s.index("const esc =") j=s.index("const { markdown, expected, found } = build...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && grep -rn "golden-report" --include=*.ts --include=*.yml --include=*.json --include=*.mjs . 2>/dev/null | grep -v node_modules | grep -v "^./docs"; np...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='packages/golden-tests/src/report.ts'; s=open(p).read() s=s.replace("`${firing} rule and quote pairs fire. Quiet on the rest, each ...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' doc=open('docs/golden-report.md').read() tbl=doc[doc.index('| Rule | Real-traveller check'):] tbl=tbl.strip() r=open('README.md').rea...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -n 70,82p README.md | cut -c1-200; grep -c "Edge cases we handle" README.md
+[tool] status: Completed
+Now tick tasks, then run the full verification.
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && sed -i 's/^- \[ \]/- [x]/' .kiro/specs/edge-cases/tasks.md && python3 - <<'E' p='.kiro/specs/edge-cases/tasks.md'; s=open(p).read() # keep the last t...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='.kiro/specs/edge-cases/tasks.md'; s=open(p).read() s=s.replace("- [ ]","- [x]").replace("- [x] 16.","- [ ] 16.") open(p,'w').write...
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && npm run build 2>&1 | tail -12; npm run test:summary 2>&1 | tail -4; cat docs/test-summary.json; git status --short
+[tool] status: Completed
+[tool] Running: cd /Users/hemanjaliadini/Ghost-Fare && python3 - <<'E' p='.kiro/specs/edge-cases/tasks.md'; s=open(p).read() s=s.replace("- [ ] 16.","- [x] 16.") open(p,'w').write(s) E grep -c "\[x\]" .ki...
+[tool] status: Completed
+R1, R2 and R3 are implemented and all 16 tasks are ticked. `npm test`, `npm run typecheck`, `npm run build` and `npm run test:summary` all pass: 576 tests in 29 files, up from 334 in 25. The 31 golden checks are still 31 of 31, and the `docs/golden-report.md` diff only adds lines.
+
+## Real-traveller checks
+
+| Rule | Check | Fires on | Source wording |
+|---|---|---|---|
+| R1.1 | Only breakfast listed: lunches and dinners not included | A, B, C | "Breakfast at Hotel" |
+| R1.2 | Attraction without "tickets included" | C | "Tokyo DisneySea", "Mt Fuji Day Tour", "Shirakawago day Tour" |
+| R1.3 | Bullet-train leg, no word on luggage | A, B, C | "Shinkansen pickup (…)" |
+| R1.6 | Travel insurance not included | A, B, C | "Travel Insurance" |
+| R1.8 | Card markup, ATM fees, cash-only places | A, B, C | "personal expenses" |
+| R1.9 | Price may change, no date fixes the season | A, B, C | "The package Price is subject to change without prior notice…" (merged into the existing price-change ghost) |
+| R1.11 | No refund for unused services on transport days | C | "No refunds for unused services due to personal reasons." |
+
+That is 17 rule and quote pairs. These rules stay quiet on A, B and C, each with a unit test for both cases:
+- **R1.4:** each quote departs from the last city it stays in.
+- **R1.5:** the quotes name "city taxes" in the exclusions.
+- **R1.7:** a priced Visa line already exists, so G6 covers it.
+- **R1.10:** "Shopping Street" is a place name, not a shopping stop.
+
+## What changed
+- **R1:** the rules are in `packages/engine/src/edge-rules.ts`. They have positive and negative tests, plus tests for de-duplication, idempotence and "no invented amounts". The amount test checks every number in an edge ghost against the quote text.
+- **R2:** the new engine pieces are:
+  - `parseAmount` for typed amounts, with a round-trip property test
+  - `parseHeadline`, which reads per person, per couple or total and never halves a price
+  - `parseOccupancy`
+  - `scrubPersonal` for the agency message
+  - Séance checks for identical quotes, different length or party, different currency and different basis
+  - a zero-ghost state: "No ghosts found in this quote", with the ledger still drawn
+  - `apps/web/src/lib/upload-messages.ts` for upload failures, with a matching size hint in `api/extract.ts`
+- **R3:** the report builders moved to `packages/golden-tests/src/report.ts`. The script and the test both use them, so the table cannot drift from the tests. The README has the new table and an "Edge cases we handle" section.
+- **Spec:** `design.md` and `tasks.md` are in `.kiro/specs/edge-cases/`.
+
+## Decisions to check
+- **Categories:** I added no new ghost category. "cost-not-priced" maps to `excluded`, and R1.11 maps to `refund-risk`, because `pricing-rules.md` fixes the nine categories. `design.md` has the full mapping.
+- **`Ghost.rule`:** I added an optional `rule` field to `Ghost`. Edge ghosts use it for a stricter de-duplication. R1.9 uses it to merge into an existing price-change ghost instead of adding a second one.
+- **Zero amounts:** `parseAmount("0")` still returns zero. The MCP property test relies on that, and I kept it to leave existing tests green.
+- **1 adult with a double room:** a 1-adult quote with explicit "Double Bed" or "Twin" wording still gets the shared-room ghost, because an existing test requires it. A 1-adult quote in a single room gets none.
+- **Zero-ghost totals:** a one-traveller quote only takes amounts from its own lines (Land Cost, GST, TCS, Visa). It does so only when they add up to the quote's own "Total Cost". Otherwise the total stays pending.
+- **Séance in the browser:** the Séance view only compares the two built-in samples, so the new identical, currency and basis states are tested in the engine but cannot be reached in the UI.
+- **Not tested:** I did not run the browser upload paths by hand.

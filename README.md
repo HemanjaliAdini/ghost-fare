@@ -23,6 +23,7 @@ Three anonymised real quotes (A: 6N, B: 6N-1, C: 8N, Japan, 2 adults, quoted in 
   - Pricing engine: [requirements](.kiro/specs/pricing-engine/requirements.md), [design](.kiro/specs/pricing-engine/design.md), [tasks](.kiro/specs/pricing-engine/tasks.md)
   - Ghost Scan and Séance: [requirements](.kiro/specs/ghost-scan/requirements.md), [design](.kiro/specs/ghost-scan/design.md), [tasks](.kiro/specs/ghost-scan/tasks.md)
   - Ghost Audit power: [requirements](.kiro/specs/ghost-audit-power/requirements.md), [design](.kiro/specs/ghost-audit-power/design.md), [tasks](.kiro/specs/ghost-audit-power/tasks.md)
+  - Edge cases and real-traveller scenarios: [requirements](.kiro/specs/edge-cases/requirements.md), [design](.kiro/specs/edge-cases/design.md), [tasks](.kiro/specs/edge-cases/tasks.md)
   - Earlier specs: [solo-quote](.kiro/specs/solo-quote/requirements.md), [landing-redesign](.kiro/specs/landing-redesign/requirements.md)
 - **Hooks:** [`.kiro/hooks/`](.kiro/hooks) blocks writes that contain API-key patterns, runs the tests when engine code is saved, and regenerates README context on request. What they did is recorded in [`docs/kiro-sessions/hooks.log`](docs/kiro-sessions/hooks.log).
 - **Agents:** [`quote-auditor`](.kiro/agents/quote-auditor.json) audits a quote with the Ghost Audit tools and can only write to `audits/` (see [`audits/quote-a-audit.md`](audits/quote-a-audit.md)). [`ghost-fare`](.kiro/agents/ghost-fare.json) is the development agent.
@@ -72,6 +73,66 @@ The golden ghosts G1–G11 from the [ghost-scan requirements](.kiro/specs/ghost-
 Found 31 of 31 expected ghost checks.
 
 G3 (Quote C, Day 8 "Osaka City Tour" with "Pick up and drop at Hiroshima station") is found by the model's audit pass and also by a deterministic engine rule, `ruleCityMismatch`, that compares a day's title city with its pickup city. The rule has its own tests.
+
+### Real-traveller checks
+
+Beyond G1–G11, eleven rules (R1.1 to R1.11) look for what travellers to Japan report as surprises: meals, entry tickets, luggage on the bullet train, local taxes, insurance, cash costs, peak dates and disruption refunds. A rule fires only on wording in the quote and never states a price that is not in the quote. This table lists what fires on A, B and C and the wording each rule cites; `npm test` asserts both where each rule fires and where it stays quiet. Also in [`docs/golden-report.md`](docs/golden-report.md).
+
+| Rule | Real-traveller check | Fires on | Source wording |
+|---|---|---|---|
+| R1.1 | Only breakfast is listed: lunches and dinners are not included | A (6N) | “Breakfast at Hotel” |
+| R1.1 | Only breakfast is listed: lunches and dinners are not included | B (6N-1) | “Breakfast at Hotel” |
+| R1.1 | Only breakfast is listed: lunches and dinners are not included | C (8N) | “Breakfast at Hotel” |
+| R1.2 | Attraction named without "tickets included": entry tickets may be extra | C (8N) | “Tokyo DisneySea” |
+| R1.2 | Attraction named without "tickets included": entry tickets may be extra | C (8N) | “Mt Fuji Day Tour” |
+| R1.2 | Attraction named without "tickets included": entry tickets may be extra | C (8N) | “Shirakawago day Tour” |
+| R1.3 | Bullet-train leg with no word on luggage: large suitcases need a seat or forwarding | A (6N) | “Shinkansen pickup (Hotel → Station)” |
+| R1.3 | Bullet-train leg with no word on luggage: large suitcases need a seat or forwarding | B (6N-1) | “Shinkansen pickup (Station → Hotel)” |
+| R1.3 | Bullet-train leg with no word on luggage: large suitcases need a seat or forwarding | C (8N) | “Shinkansen pickup (Hotel → Station)” |
+| R1.6 | Travel insurance is not included | A (6N) | “Travel Insurance” |
+| R1.6 | Travel insurance is not included | B (6N-1) | “Travel Insurance” |
+| R1.6 | Travel insurance is not included | C (8N) | “Travel Insurance” |
+| R1.8 | Personal expenses excluded: card markup, ATM fees and cash-only places | A (6N) | “personal expenses” |
+| R1.8 | Personal expenses excluded: card markup, ATM fees and cash-only places | B (6N-1) | “personal expenses” |
+| R1.8 | Personal expenses excluded: card markup, ATM fees and cash-only places | C (8N) | “personal expenses” |
+| R1.9 | Price may change and no date fixes the season: peak dates (merged with the price-change ghost) | A (6N) | “The package Price is subject to change without prior notice,Above tour…” (merged into the existing price-change ghost) |
+| R1.9 | Price may change and no date fixes the season: peak dates (merged with the price-change ghost) | B (6N-1) | “The package Price is subject to change without prior notice,Above tour…” (merged into the existing price-change ghost) |
+| R1.9 | Price may change and no date fixes the season: peak dates (merged with the price-change ghost) | C (8N) | “The package Price is subject to change without prior notice,Above tour…” (merged into the existing price-change ghost) |
+| R1.11 | No refund for unused services on days that depend on trains, ferries or ropeways | C (8N) | “No refunds for unused services due to personal reasons.” |
+
+17 rule and quote pairs fire. Where a rule stays quiet on some or all of A, B and C, this is why (every rule has unit tests for both the firing and the quiet case):
+
+- R1.2: A and B say "Tickets included" on every tour and attraction.
+- R1.4: each quote departs from the last city it stays in.
+- R1.5: all three name "city taxes" in the exclusions.
+- R1.7: a priced Visa line exists, so G6 already covers it.
+- R1.10: no shopping-stop wording; "Shopping Street" is a place name.
+- R1.11: only C carries the "No refunds for unused services" clause.
+
+## Edge cases we handle
+
+New quote rules (`packages/engine/src/edge-rules.ts`, each with a positive and a negative test):
+- R1.1 Only breakfast listed: lunches and dinners are not included.
+- R1.2 Attraction named without "tickets included": entry tickets may be extra (one ghost per day).
+- R1.3 Bullet-train leg and no word on luggage: large suitcases can need a reserved seat or forwarding.
+- R1.4 Trip departs from a city it already left: the return journey is not priced.
+- R1.5 Hotels listed and no word on city or accommodation tax.
+- R1.6 Travel insurance is not included.
+- R1.7 Visa included but what it covers is not described.
+- R1.8 Personal expenses excluded: card markup, ATM fees and cash-only places.
+- R1.9 Price may change and no date fixes the season: peak dates (merged into the existing price-change ghost).
+- R1.10 Tour includes shopping stops.
+- R1.11 "No refund for unused services" on days that depend on trains, ferries or ropeways.
+- R1.12 No duplicates: a rule never repeats what G2, G6, G7 or G10 already raise, and running the rules twice gives the same ghosts.
+
+Input robustness:
+- Amounts typed in answers: `150000`, `1,50,000`, `1.5 lakh`, `1.5L`, `150k`, `₹1,50,000/-`, `Rs. 150000`, `INR 150000`, decimals to the paisa. Negative amounts and ¥ $ € are refused with a message, and nothing is converted.
+- Headlines: `₹1,30,329/-`, `Rs 1,30,329 per person`, `INR 1.3 lakh pp`. The basis (per person, per couple, total) is read, and a per-couple price is never halved.
+- Occupancy: 1 adult (no shared-room ghost), 2 adults sharing, 3 adults (triple sharing), and a child or infant (asks for child pricing).
+- A quote with no ghosts says "No ghosts found in this quote" and still shows the ledger and a total built only from the amounts the quote states.
+- Séance: a quote against itself says the two are identical. Different lengths of stay or party sizes warn that the gap is not like for like. Different currencies or bases show no difference.
+- Uploads: files over 4 MB after compression, password-protected or corrupt PDFs, HEIC photos, too many pages (the first 8 are read, and it says so), documents that are not a quote, and rotated phone photos each get a plain message or pass through.
+- The drafted message to the agency drops phone numbers, e-mail addresses, web addresses, ids and names found in quoted wording.
 
 ## Run locally
 

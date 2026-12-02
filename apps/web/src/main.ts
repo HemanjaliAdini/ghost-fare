@@ -7,7 +7,7 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './styles.css';
 import './landing.css';
-import { formatINR } from '@ghost-fare/engine';
+import { formatINR, parseAmount } from '@ghost-fare/engine';
 import type { ComponentKey } from '@ghost-fare/engine';
 import quoteA from '@fixtures/quote-a.json';
 import quoteB from '@fixtures/quote-b.json';
@@ -20,7 +20,6 @@ import {
   computeTotal,
   openGhosts,
   buildAskMessage,
-  parseRupees,
   componentLabel,
   type Extraction,
   type Session,
@@ -29,12 +28,13 @@ import {
 } from './lib/model.js';
 import { findPlacement, unplacedByPage, glyphSide, type PageWords, type Placement } from './lib/match.js';
 import { loadPages, sliceCanvases, postExtract, ocrPages } from './lib/upload.js';
+import { loadErrorMessage, looksLikeTravelQuote, checkSliceSizes, NOT_A_QUOTE_MESSAGE } from './lib/upload-messages.js';
 import { h, fill, add, ghostIcon, candleRow, wordmark } from './lib/dom.js';
 import { buildLanding } from './lib/landing.js';
 import type { Child } from './lib/dom.js';
 import { parseRoute, routeHash, type Route } from './lib/route.js';
 import { buildSeance, type QuoteIn, type TimelineEntry, type Seance } from './lib/seance.js';
-import { GROUPS, groupOf, toneOf, isClaimGhost, claimSentence, summonOrder } from './lib/haunt.js';
+import { GROUPS, groupOf, toneOf, isClaimGhost, claimSentence, summonOrder, badgeState, pendingNote, NO_GHOSTS_TEXT } from './lib/haunt.js';
 import { reducedMotion, countUp, pulse } from './lib/motion.js';
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -187,6 +187,11 @@ async function handleUpload(file: File, status: HTMLElement): Promise<void> {
     say('Preparing your file…');
     const loaded = await loadPages(file, say);
     const { slices, pageOfSlice } = sliceCanvases(loaded);
+    const tooBig = checkSliceSizes(slices);
+    if (tooBig) {
+      say(tooBig);
+      return;
+    }
     say(`Reading ${slices.length} slice${slices.length === 1 ? '' : 's'}… this can take up to a minute.`);
     const out = await postExtract(slices, pageOfSlice, say);
     if (!out.ok) {
@@ -196,13 +201,17 @@ async function handleUpload(file: File, status: HTMLElement): Promise<void> {
       );
       return;
     }
+    if (!looksLikeTravelQuote(out.result)) {
+      say(NOT_A_QUOTE_MESSAGE);
+      return;
+    }
     const pages = loaded.canvases.map((c, i) => ({ url: loaded.urls[i] ?? '', width: c.width, height: c.height }));
     startScan(file.name, out.result, pages, null, loaded.notice);
     ocrPages(loaded.canvases, (m) => announce(m))
       .then((w) => setWords(w))
       .catch(() => setWords([]));
   } catch (err) {
-    say(err instanceof Error ? err.message : 'Something went wrong reading that file.');
+    say(loadErrorMessage(err, file));
   }
 }
 
@@ -502,13 +511,13 @@ function renderGhostPanel(focus: boolean): void {
     );
   };
   const save = (): void => {
-    const paise = parseRupees(input.value);
-    if (paise === null) {
-      err.textContent = 'Enter a whole rupee amount, for example 145000 or 1,45,000.';
+    const parsed = parseAmount(input.value);
+    if (!parsed.ok) {
+      err.textContent = parsed.message;
       input.focus();
       return;
     }
-    apply({ kind: 'amount', paise });
+    apply({ kind: 'amount', paise: parsed.paise });
   };
   const statusText =
     g.status === 'open' ? (g.unclear ? 'Open: the agency’s answer was unclear' : 'Open') : g.status === 'answered' ? 'Answered' : 'Confirmed included';
@@ -593,9 +602,9 @@ function renderBar(): void {
   const open = openGhosts(sc.session).filter((g) => sc.summoned.has(g.id)).length;
   const total = computeTotal(sc.session);
   const badge = document.getElementById('badge') as HTMLElement;
-  if (sc.summoned.size === 0) badge.textContent = 'Summoning ghosts…';
-  else if (open === 0 && sc.summoned.size === sc.session.ghosts.length) badge.textContent = 'No open ghosts';
-  else fill(badge, h('span', { class: 'num' }, String(open)), ` ghost${open === 1 ? '' : 's'} haunting this quote`);
+  const state = badgeState(sc.session.ghosts.length, sc.summoned.size, open);
+  if ('text' in state) badge.textContent = state.text;
+  else fill(badge, h('span', { class: 'num' }, String(state.open)), ` ghost${state.open === 1 ? '' : 's'} haunting this quote`);
   if (open !== shownCount) pulse(badge, 'tick', 300);
   shownCount = open;
   (document.getElementById('bar-total') as HTMLElement).textContent =
@@ -651,12 +660,12 @@ function manualRows(sc: Scan): HTMLElement[] {
               class: 'mini',
               onsubmit: (e: Event) => {
                 e.preventDefault();
-                const paise = parseRupees(input.value);
-                if (paise === null) {
-                  err.textContent = 'Enter a whole rupee amount.';
+                const parsed = parseAmount(input.value);
+                if (!parsed.ok) {
+                  err.textContent = parsed.message;
                   return;
                 }
-                commit({ kind: 'amount', paise });
+                commit({ kind: 'amount', paise: parsed.paise });
               },
             },
             input,
@@ -711,7 +720,7 @@ function renderTotal(): void {
           'div',
           { class: 'true-total' },
           h('p', { class: 'tt-label' }, 'Your true solo total: ', h('strong', { class: 'tt-pending' }, 'Pending.')),
-          h('p', { class: 'fine' }, `${x} ghost${x === 1 ? ' stands' : 's stand'} between you and it. An unknown cost is never counted as zero.`),
+          h('p', { class: 'fine' }, pendingNote(sc.session.ghosts.length, x)),
           h(
             'ul',
             { class: 'chips' },
@@ -825,7 +834,18 @@ function renderIndex(): void {
       ),
     );
   });
-  fill(panel, h('h2', { id: 'index-h' }, 'Ghost index'), h('div', { class: 'ix-scroll' }, ...groups));
+  fill(
+    panel,
+    h('h2', { id: 'index-h' }, 'Ghost index'),
+    sc.session.ghosts.length === 0
+      ? h(
+          'p',
+          { class: 'no-ghosts', role: 'status' },
+          NO_GHOSTS_TEXT + '. ',
+          'The ledger shows only the amounts the quote states, and the total stays pending if any part is missing.',
+        )
+      : h('div', { class: 'ix-scroll' }, ...groups),
+  );
 }
 
 /** Read-only message box with a copy button. */
@@ -880,7 +900,9 @@ function renderAsk(): void {
   const msg = buildAskMessage(scan.session, seanceAsks);
   fill(panel,
     h('h2', { id: 'ask-h' }, 'Ask the agency'),
-    msg ? messageBox(msg, 'ask-text') : h('p', {}, 'Nothing left to ask. No open ghosts affect the price.'),
+    msg
+      ? messageBox(msg, 'ask-text')
+      : h('p', {}, scan.session.ghosts.length === 0 ? 'Nothing to ask. No ghosts were found in this quote.' : 'Nothing left to ask. No open ghosts affect the price.'),
   );
 }
 
@@ -958,9 +980,11 @@ function renderSeance(): void {
   };
 
   const note =
-    s.differencePaise === null
-      ? 'One of the quotes has no readable headline price, so no saving is shown.'
-      : 'Both quotes are priced per person for two adults sharing. This is the gap between the two headline prices. It is not your solo price, which stays unknown until the agency confirms it.';
+    s.warnings.length > 0
+      ? s.warnings.join(' ')
+      : s.differencePaise === null
+        ? 'One of the quotes has no readable headline price, so no saving is shown.'
+        : 'Both quotes are priced per person for two adults sharing. This is the gap between the two headline prices. It is not your solo price, which stays unknown until the agency confirms it.';
 
   fill(app,
     h(
@@ -979,7 +1003,7 @@ function renderSeance(): void {
       candleRow(),
       h('p', { class: 'eyebrow' }, ghostIcon(), ' Quote A and Quote B'),
       h('h1', { id: 'seance-h', tabindex: '-1' }, s.summary.headline),
-      h('p', { class: 'fine on-dark' }, note),
+      h('p', { class: s.warnings.length > 0 ? 'fine on-dark notice' : 'fine on-dark', role: s.warnings.length > 0 ? 'status' : null }, note),
       h(
         'section',
         { class: 'card summary', 'aria-labelledby': 'sum-h' },

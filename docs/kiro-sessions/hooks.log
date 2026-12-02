@@ -103,3 +103,25 @@
 2026-12-02T07:28:32Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
 2026-12-02T07:28:40Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/particles.test.ts | skipped (not under packages/*/src or test)
 2026-12-02T07:28:40Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:40:53Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/edge-cases/tasks.md | allowed
+2026-12-02T07:40:53Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/edge-cases/design.md | allowed
+2026-12-02T07:40:53Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/edge-cases/tasks.md | skipped (not under packages/*/src or test)
+2026-12-02T07:40:53Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/edge-cases/design.md | skipped (not under packages/*/src or test)
+2026-12-02T07:41:25Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/headline.ts | allowed
+2026-12-02T07:41:29Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/headline.ts | tests passed 334/334
+2026-12-02T07:42:05Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/occupancy.ts | allowed
+2026-12-02T07:42:05Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/privacy.ts | allowed
+2026-12-02T07:42:11Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/privacy.ts | tests passed 334/334
+2026-12-02T07:42:11Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/occupancy.ts | tests passed 334/334
+2026-12-02T07:44:54Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/edge-rules.ts | allowed
+2026-12-02T07:44:58Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/edge-rules.ts | tests passed 334/334
+2026-12-02T07:47:46Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/upload-messages.ts | allowed
+2026-12-02T07:47:46Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/upload-messages.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:50:04Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/edge-rules.test.ts | allowed
+2026-12-02T07:50:08Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/edge-rules.test.ts | tests failed: 1
+2026-12-02T07:51:47Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/edge-inputs.test.ts | allowed
+2026-12-02T07:51:50Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/test/edge-inputs.test.ts | tests failed: 1
+2026-12-02T07:52:36Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/upload-messages.test.ts | allowed
+2026-12-02T07:52:36Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/extract/test/api-extract.test.ts | allowed
+2026-12-02T07:52:36Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/upload-messages.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:52:39Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/extract/test/api-extract.test.ts | tests passed 540/540

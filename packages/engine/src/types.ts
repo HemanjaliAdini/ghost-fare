@@ -57,6 +57,8 @@ export interface Ghost {
   status: GhostStatus;
   /** The component this ghost is associated with, if any. */
   componentKey: ComponentKey | null;
+  /** The edge-case rule that raised (or was merged into) this ghost, e.g. "R1.1". Absent on older ghosts. */
+  rule?: string;
 }
 
 // ── Occupancy ─────────────────────────────────────────────────────────────────

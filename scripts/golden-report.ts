@@ -9,36 +9,14 @@
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { GOLDEN, QUOTES, ROOT, checkGolden, ghostsFor } from '../packages/golden-tests/src/golden.js';
-
-const esc = (s: string): string => s.replace(/\|/g, '\\|');
-
-export function buildReport(): { markdown: string; expected: number; found: number } {
-  const rows: string[] = [];
-  let expected = 0;
-  let found = 0;
-  const perQuote = new Map(QUOTES.map((q) => [q.name, ghostsFor(q.name)] as const));
-  for (const g of GOLDEN) {
-    for (const q of QUOTES) {
-      if (!g.expectedIn.includes(q.name)) continue;
-      const r = checkGolden(q.name, g, perQuote.get(q.name));
-      expected++;
-      if (r.found) found++;
-      rows.push(`| ${g.id} | ${esc(g.description)} | ${q.title} | ${r.found ? 'yes' : '**no**'} | ${r.matched ? esc(r.matched) : '—'} |`);
-    }
-  }
-  const markdown = [
-    '| Ghost | Description | Expected in | Found | Matched ghost label |',
-    '|---|---|---|---|---|',
-    ...rows,
-    '',
-    `Found ${found} of ${expected} expected ghost checks.`,
-  ].join('\n');
-  return { markdown, expected, found };
-}
+import { ROOT } from '../packages/golden-tests/src/golden.js';
+import { buildReport, buildRealTravellerReport } from '../packages/golden-tests/src/report.js';
 
 const { markdown, expected, found } = buildReport();
+const real = buildRealTravellerReport();
 console.log(markdown);
+console.log('\n### Real-traveller checks\n');
+console.log(real.markdown);
 
 if (process.argv.includes('--write')) {
   const doc = [
@@ -52,8 +30,18 @@ if (process.argv.includes('--write')) {
     '',
     markdown,
     '',
+    '## Real-traveller checks',
+    '',
+    'Rules R1.1 to R1.11 from `.kiro/specs/edge-cases/requirements.md`: what real travellers to Japan report as',
+    'surprises (meals, entry tickets, luggage on the bullet train, local taxes, insurance, cash costs, peak dates,',
+    'disruption refunds). Each is a deterministic rule in `packages/engine/src/edge-rules.ts`. A rule fires only',
+    'with wording in the quote, and never states a price that is not in the quote. The table lists the wording',
+    'each rule cites on quotes A, B and C. `npm test` asserts both where each rule fires and where it stays quiet.',
+    '',
+    real.markdown,
+    '',
   ].join('\n');
   mkdirSync(join(ROOT, 'docs'), { recursive: true });
   writeFileSync(join(ROOT, 'docs/golden-report.md'), doc);
-  console.error(`wrote docs/golden-report.md (${found}/${expected})`);
+  console.error(`wrote docs/golden-report.md (${found}/${expected}; ${real.firing} real-traveller pairs, ${real.unexpected} unexpected)`);
 }

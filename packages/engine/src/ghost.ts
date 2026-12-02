@@ -21,6 +21,7 @@ export function makeGhost(partial: {
   reason: string;
   question: string;
   componentKey: ComponentKey | null;
+  rule?: string;
 }): Ghost {
   // Deterministic id from category + key; counter disambiguates if needed
   const keyPart = partial.componentKey ?? 'none';
@@ -34,6 +35,7 @@ export function makeGhost(partial: {
     question: partial.question,
     status: 'open',
     componentKey: partial.componentKey,
+    ...(partial.rule !== undefined ? { rule: partial.rule } : {}),
   };
 }
 

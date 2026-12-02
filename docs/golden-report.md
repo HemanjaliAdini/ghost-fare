@@ -41,3 +41,42 @@ has the expected category and matching source wording. The expectations are G1�
 | G11 | "or Similar" hotels | C (8N) | yes | "Or similar": “Hotel Rose Garden Shinjuku or Similar” |
 
 Found 31 of 31 expected ghost checks.
+
+## Real-traveller checks
+
+Rules R1.1 to R1.11 from `.kiro/specs/edge-cases/requirements.md`: what real travellers to Japan report as
+surprises (meals, entry tickets, luggage on the bullet train, local taxes, insurance, cash costs, peak dates,
+disruption refunds). Each is a deterministic rule in `packages/engine/src/edge-rules.ts`. A rule fires only
+with wording in the quote, and never states a price that is not in the quote. The table lists the wording
+each rule cites on quotes A, B and C. `npm test` asserts both where each rule fires and where it stays quiet.
+
+| Rule | Real-traveller check | Fires on | Source wording |
+|---|---|---|---|
+| R1.1 | Only breakfast is listed: lunches and dinners are not included | A (6N) | “Breakfast at Hotel” |
+| R1.1 | Only breakfast is listed: lunches and dinners are not included | B (6N-1) | “Breakfast at Hotel” |
+| R1.1 | Only breakfast is listed: lunches and dinners are not included | C (8N) | “Breakfast at Hotel” |
+| R1.2 | Attraction named without "tickets included": entry tickets may be extra | C (8N) | “Tokyo DisneySea” |
+| R1.2 | Attraction named without "tickets included": entry tickets may be extra | C (8N) | “Mt Fuji Day Tour” |
+| R1.2 | Attraction named without "tickets included": entry tickets may be extra | C (8N) | “Shirakawago day Tour” |
+| R1.3 | Bullet-train leg with no word on luggage: large suitcases need a seat or forwarding | A (6N) | “Shinkansen pickup (Hotel → Station)” |
+| R1.3 | Bullet-train leg with no word on luggage: large suitcases need a seat or forwarding | B (6N-1) | “Shinkansen pickup (Station → Hotel)” |
+| R1.3 | Bullet-train leg with no word on luggage: large suitcases need a seat or forwarding | C (8N) | “Shinkansen pickup (Hotel → Station)” |
+| R1.6 | Travel insurance is not included | A (6N) | “Travel Insurance” |
+| R1.6 | Travel insurance is not included | B (6N-1) | “Travel Insurance” |
+| R1.6 | Travel insurance is not included | C (8N) | “Travel Insurance” |
+| R1.8 | Personal expenses excluded: card markup, ATM fees and cash-only places | A (6N) | “personal expenses” |
+| R1.8 | Personal expenses excluded: card markup, ATM fees and cash-only places | B (6N-1) | “personal expenses” |
+| R1.8 | Personal expenses excluded: card markup, ATM fees and cash-only places | C (8N) | “personal expenses” |
+| R1.9 | Price may change and no date fixes the season: peak dates (merged with the price-change ghost) | A (6N) | “The package Price is subject to change without prior notice,Above tour…” (merged into the existing price-change ghost) |
+| R1.9 | Price may change and no date fixes the season: peak dates (merged with the price-change ghost) | B (6N-1) | “The package Price is subject to change without prior notice,Above tour…” (merged into the existing price-change ghost) |
+| R1.9 | Price may change and no date fixes the season: peak dates (merged with the price-change ghost) | C (8N) | “The package Price is subject to change without prior notice,Above tour…” (merged into the existing price-change ghost) |
+| R1.11 | No refund for unused services on days that depend on trains, ferries or ropeways | C (8N) | “No refunds for unused services due to personal reasons.” |
+
+17 rule and quote pairs fire. Where a rule stays quiet on some or all of A, B and C, this is why (every rule has unit tests for both the firing and the quiet case):
+
+- R1.2: A and B say "Tickets included" on every tour and attraction.
+- R1.4: each quote departs from the last city it stays in.
+- R1.5: all three name "city taxes" in the exclusions.
+- R1.7: a priced Visa line exists, so G6 already covers it.
+- R1.10: no shopping-stop wording; "Shopping Street" is a place name.
+- R1.11: only C carries the "No refunds for unused services" clause.

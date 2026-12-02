@@ -32,7 +32,33 @@ export { isAmount, isIncluded, isUnknown, componentPaise, resolveComponents } fr
 
 export { makeGhost, resolveGhost, resetGhostCounter } from './ghost.js';
 
-export { parsePaise, parsePaiseRaw, formatINR } from './money.js';
+export { parsePaise, parsePaiseRaw, formatINR, parseAmount, formatINRExact, MAX_AMOUNT_PAISE } from './money.js';
+export type { AmountParse } from './money.js';
+
+export { parseHeadline, basisOf, currencyOf } from './headline.js';
+export type { Headline, HeadlineBasis, Currency } from './headline.js';
+
+export { parseOccupancy } from './occupancy.js';
+export type { Occupancy, SharingKind } from './occupancy.js';
+
+export { scrubPersonal, hasPersonalData } from './privacy.js';
+
+export {
+  EDGE_RULES,
+  applyEdgeRules,
+  PEAK_DATES_SENTENCE,
+  ruleMealsBeyondBreakfast,
+  ruleAttractionTickets,
+  ruleLuggageOnBulletTrain,
+  ruleBacktracking,
+  ruleAccommodationTax,
+  ruleTravelInsurance,
+  ruleVisaProcess,
+  ruleCashAndCard,
+  rulePeakDates,
+  ruleShoppingStops,
+  ruleDisruptionRefund,
+} from './edge-rules.js';
 
 export { buildTotal, applyConfirmedSoloRate } from './quote.js';
 

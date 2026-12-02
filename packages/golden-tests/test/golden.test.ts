@@ -17,7 +17,7 @@ import { applyRules } from '../../engine/src/rules.js';
 import { diffQuotes, parseHeadlinePaise } from '../../engine/src/diff.js';
 import type { ExtractionResultShape } from '../../engine/src/rules.js';
 import type { CandidateGhost } from '../../extract/src/types.js';
-import { GOLDEN, QUOTES, checkGolden, ghostsFor, loadFixture as loadQuote } from '../src/golden.js';
+import { GOLDEN, QUOTES, REAL_TRAVELLER, checkGolden, checkRealTraveller, ghostsFor, loadFixture as loadQuote } from '../src/golden.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '../../..');
@@ -315,5 +315,43 @@ describe('G3: city mismatch on quote C (8N)', () => {
 
   it('G3 is only expected in quote C', () => {
     expect(GOLDEN.find((g) => g.id === 'G3')?.expectedIn).toEqual(['quote-c']);
+  });
+});
+
+// ── Real-traveller checks: R1.1 to R1.11 on quotes A, B and C ────────────────
+
+describe('real-traveller checks fire where expected and only there', () => {
+  for (const q of QUOTES) {
+    const ghosts = ghostsFor(q.name);
+    for (const c of REAL_TRAVELLER) {
+      const should = c.expectedIn.includes(q.name);
+      it(`${c.rule} ${should ? 'fires' : 'stays quiet'} on quote ${q.title}`, () => {
+        expect(checkRealTraveller(q.name, c, ghosts).fires, `${c.rule}: ${c.description}`).toBe(should);
+      });
+    }
+  }
+
+  it('every rule that fires on a sample quote cites wording that is in that quote', () => {
+    for (const q of QUOTES) {
+      const body = JSON.stringify(loadQuote(q.name)).replace(/\s+/g, ' ');
+      for (const g of ghostsFor(q.name).filter((x) => x.rule !== undefined && x.pageHint === null)) {
+        // A ghost raised by a rule cites the quote's own words, except the one named absence ("Travel insurance not mentioned").
+        const cited = g.sourceText.replace(/\s+/g, ' ');
+        expect(body.includes(cited) || /not mentioned/i.test(cited), `${g.rule}: ${cited}`).toBe(true);
+      }
+    }
+  });
+
+  it('the report lists the same pairs the test expects', async () => {
+    const { buildRealTravellerReport } = await import('../src/report.js');
+    const r = buildRealTravellerReport();
+    expect(r.unexpected).toBe(0);
+    const expectedPairs = REAL_TRAVELLER.reduce((n, c) => n + c.expectedIn.length, 0);
+    expect(r.firing).toBe(expectedPairs);
+  });
+
+  it('the 31 original golden checks are unchanged in number', () => {
+    const n = GOLDEN.reduce((sum, g) => sum + g.expectedIn.length, 0);
+    expect(n).toBe(31);
   });
 });
