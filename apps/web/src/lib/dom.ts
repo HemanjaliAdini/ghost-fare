@@ -53,6 +53,20 @@ export function ghostIcon(size = 14): SVGElement {
   return svg;
 }
 
+/** "GHOST FARE" wordmark with a tiny ghost mark. Shared by the landing nav and the app bar. */
+export function wordmark(onclick?: (e: Event) => void): HTMLAnchorElement {
+  const a = document.createElement('a');
+  a.className = 'wordmark';
+  a.href = '#';
+  a.setAttribute('aria-label', 'Ghost Fare, home');
+  a.append(ghostIcon(15));
+  const t = document.createElement('span');
+  t.textContent = 'Ghost Fare';
+  a.append(t);
+  if (onclick) a.addEventListener('click', onclick);
+  return a;
+}
+
 const svgEl = (tag: string, attrs: Record<string, string>): SVGElement => {
   const el = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);

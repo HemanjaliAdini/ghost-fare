@@ -102,7 +102,7 @@ Pricing checks from the first prototype: `node legacy/tests.js`.
 - `@modelcontextprotocol/sdk`: the MCP server and its in-process test client.
 - `dotenv`: loads `.env.local` for the fixture script.
 - `zod`: validates the model's JSON.
-- `@fontsource-variable/fraunces`, `@fontsource-variable/newsreader`, `@fontsource/ibm-plex-mono`: self-hosted OFL fonts, no runtime CDN.
+- `@fontsource-variable/fraunces`, `@fontsource-variable/inter`, `@fontsource-variable/newsreader`, `@fontsource/ibm-plex-mono`: self-hosted OFL fonts, no runtime CDN (Inter is the UI sans).
 - Dev: `@types/node`, `@vercel/node`, `vitest`, `fast-check`, `typescript`.
 
 ## Deploy

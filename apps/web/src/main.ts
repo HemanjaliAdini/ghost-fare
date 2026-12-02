@@ -1,10 +1,12 @@
 import '@fontsource-variable/fraunces/full.css';
 import '@fontsource-variable/fraunces/full-italic.css';
+import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/newsreader/wght.css';
 import '@fontsource-variable/newsreader/wght-italic.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './styles.css';
+import './landing.css';
 import { formatINR } from '@ghost-fare/engine';
 import type { ComponentKey } from '@ghost-fare/engine';
 import quoteA from '@fixtures/quote-a.json';
@@ -27,7 +29,8 @@ import {
 } from './lib/model.js';
 import { findPlacement, unplacedByPage, glyphSide, type PageWords, type Placement } from './lib/match.js';
 import { loadPages, sliceCanvases, postExtract, ocrPages } from './lib/upload.js';
-import { h, fill, add, ghostIcon, ghostArt, deskIcon, candleRow } from './lib/dom.js';
+import { h, fill, add, ghostIcon, candleRow, wordmark } from './lib/dom.js';
+import { buildLanding } from './lib/landing.js';
 import type { Child } from './lib/dom.js';
 import { parseRoute, routeHash, type Route } from './lib/route.js';
 import { buildSeance, type QuoteIn, type TimelineEntry, type Seance } from './lib/seance.js';
@@ -65,6 +68,8 @@ interface Scan {
 let scan: Scan | null = null;
 const app = document.getElementById('app') as HTMLElement;
 const live = document.getElementById('live') as HTMLElement;
+const siteTop = document.getElementById('site-top') as HTMLElement;
+const siteBottom = document.getElementById('site-bottom') as HTMLElement;
 
 const announce = (msg: string): void => {
   live.textContent = '';
@@ -81,77 +86,26 @@ const SAMPLES = {
 // ── Landing ───────────────────────────────────────────────────────────────────
 
 function renderLanding(message?: string): void {
+  leaveLanding();
   scan = null;
   document.body.classList.remove('has-sheet');
-  const status = h('p', { class: 'status', role: 'status', id: 'upload-status' });
-  const fileInput = h('input', {
-    type: 'file',
-    id: 'file',
-    accept: 'application/pdf,image/*',
-    onchange: (e: Event) => {
-      const f = (e.target as HTMLInputElement).files?.[0];
-      if (f) void handleUpload(f, status);
-    },
-  });
-  const strip = h('figure', { class: 'strip', hidden: true });
-  void paintStrip(strip);
-  fill(app,
-    h(
-      'section',
-      { class: 'landing' },
-      h('div', { class: 'lantern', 'aria-hidden': 'true' }),
-      h(
-        'div',
-        { class: 'hero' },
-        h(
-          'div',
-          { class: 'hero-copy' },
-          h('p', { class: 'eyebrow' }, ghostIcon(), h('span', { class: 'eb-name' }, 'Ghost Fare'), h('span', { class: 'eb-dot', 'aria-hidden': 'true' }, '·'), h('span', { class: 'eb-sub' }, 'a quote auditor')),
-          h('h1', {}, 'Find out what your travel quote will ', h('em', { class: 'really' }, 'really'), ' cost before you pay.'),
-          h(
-            'p',
-            { class: 'lede' },
-            'Ghosts appear on the exact wording that hides a cost. Answer them with the agency’s replies and the true total appears.',
-          ),
-        ),
-        h('div', { class: 'hero-ghost' }, ghostArt()),
-      ),
-      message ? h('p', { class: 'notice', role: 'status' }, message) : null,
-      strip,
-      h(
-        'div',
-        { class: 'cta-row' },
-        h('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'scan', which: 'a' }) }, 'Try a real quote: Quote A'),
-        h('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'scan', which: 'b' }) }, 'Try a real quote: Quote B'),
-        h('button', { class: 'btn primary', type: 'button', onclick: () => go({ view: 'scan', which: 'c' }) }, 'Try a real quote: Quote C (8 nights)'),
-        h('button', { class: 'btn seance-cta', type: 'button', onclick: () => go({ view: 'seance' }) }, 'Hold a séance: compare Quote A and Quote B'),
-      ),
-      h('p', { class: 'fine' }, 'Samples are anonymised and load saved results. They make no API calls.'),
-      h(
-        'ul',
-        { class: 'how' },
-        ...[
-          ['Ghost Scan', 'Open a quote and ghosts rise from the exact wording that hides a cost.'],
-          ['Quote Séance', 'Compare two versions and see what vanished when the price dropped.'],
-          ['Ask & Banish', 'Send one question. Enter the reply and each ghost is banished, until the true total appears.'],
-        ].map(([t, d], i) =>
-          h('li', { class: 'index-card' }, h('h2', {}, deskIcon((['magnifier', 'candle', 'quill'] as const)[i] ?? 'quill'), t), h('p', {}, d)),
-        ),
-      ),
-      h(
-        'div',
-        { class: 'upload card' },
-        h('label', { for: 'file' }, 'Or upload your own quote (PDF or image)'),
-        fileInput,
-        h(
-          'p',
-          { class: 'fine' },
-          'Uploads are read by a vision model, which only copies out the text and amounts. All sums are done by Ghost Fare’s own pricing engine.',
-        ),
-        status,
-      ),
-    ),
-  );
+  document.body.classList.add('is-landing');
+  const page = buildLanding({ upload: (f, status) => void handleUpload(f, status), paintStrip }, message);
+  stopLanding = page.cleanup;
+  fill(siteTop, ...page.top);
+  fill(app, ...page.main);
+  fill(siteBottom, ...page.bottom);
+  window.scrollTo({ top: 0 });
+}
+
+/** Stops the hero canvas and scroll listeners, and clears the landing nav and footer. */
+let stopLanding: (() => void) | null = null;
+function leaveLanding(): void {
+  stopLanding?.();
+  stopLanding = null;
+  siteTop.replaceChildren();
+  siteBottom.replaceChildren();
+  document.body.classList.remove('is-landing');
 }
 
 /**
@@ -255,6 +209,7 @@ async function handleUpload(file: File, status: HTMLElement): Promise<void> {
 // ── Scan view ─────────────────────────────────────────────────────────────────
 
 function startScan(title: string, extraction: Extraction, pages: PageInfo[], words: PageWords[] | null, notice: string | null): void {
+  leaveLanding();
   scan = {
     title,
     extraction,
@@ -334,6 +289,10 @@ function renderScan(): void {
     h(
       'div',
       { class: 'bar' },
+      wordmark((e) => {
+        e.preventDefault();
+        goHome();
+      }),
       h('button', { class: 'btn ghosty', type: 'button', onclick: goHome }, '← Back'),
       h('p', { class: 'badge', id: 'badge' }),
       h('p', { class: 'bar-total', id: 'bar-total' }),
@@ -968,6 +927,7 @@ function column(label: string, day: number, entries: TimelineEntry[], side: 'a' 
 }
 
 function renderSeance(): void {
+  leaveLanding();
   scan = null;
   document.body.classList.remove('has-sheet');
   const s: Seance = buildSeance(SAMPLES.a.data as unknown as QuoteIn, SAMPLES.b.data as unknown as QuoteIn);
@@ -1006,6 +966,10 @@ function renderSeance(): void {
     h(
       'div',
       { class: 'bar' },
+      wordmark((e) => {
+        e.preventDefault();
+        goHome();
+      }),
       h('button', { class: 'btn ghosty', type: 'button', onclick: goHome }, '← Back'),
       h('p', { class: 'badge' }, 'Quote Séance'),
     ),
@@ -1084,27 +1048,6 @@ async function route(): Promise<void> {
 }
 
 window.addEventListener('hashchange', () => void route());
-
-// ── Lantern ───────────────────────────────────────────────────────────────────
-
-/** A faint light that follows the cursor on the landing page. Fine pointers only, never with reduced motion. */
-if (typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-  let frame = 0;
-  window.addEventListener(
-    'pointermove',
-    (e) => {
-      if (e.pointerType !== 'mouse' || frame || reducedMotion()) return;
-      const lantern = document.querySelector<HTMLElement>('.lantern');
-      if (!lantern) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        lantern.style.transform = `translate3d(${e.clientX - 320}px, ${e.clientY - 320}px, 0)`;
-        lantern.classList.add('on');
-      });
-    },
-    { passive: true },
-  );
-}
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 

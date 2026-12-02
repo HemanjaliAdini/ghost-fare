@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "test": "vitest run",
+    "test:summary": "node scripts/test-summary.mjs",
     "test:watch": "vitest",
     "typecheck": "tsc --build && tsc -p tsconfig.node.json && tsc -p apps/web/tsconfig.json",
     "dev": "npm run dev -w @ghost-fare/web",

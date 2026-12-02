@@ -1,0 +1,102 @@
+[tool] Reading listing landing-redesign, listing web, package.json:1
+[tool] Reading requirements.md:1
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading particles.ts:1, hero.ts:1, landing.css:1, particles.test.ts:1, css.test.ts:1
+[tool] Searching for 'kiro|Devpost|nav|facts|__' in landing.ts
+[tool] Reading vite.config.ts:1, env.d.ts:1, story.ts:1
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading landing.ts:1-130
+[tool] Searching for 'DEVPOST|TESTS_PASSING|facts|fact\(|Devpost' in src
+[tool] Running: ls docs scripts; sed -n 1,60p scripts/golden-report.ts; head -12 docs/golden-report.md; cat vitest.config.ts; git status --short | head
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading landing.ts:131-390
+[tool] Running: ls packages/golden-tests packages/golden-tests/src; grep -n "export" packages/golden-tests/src/golden.ts | head -20; ls .kiro/specs .kiro/hooks; ls power; grep -n "wordmark" -A12 apps/web/...
+[tool] status: Completed
+[tool] status: Completed
+[tool] Creating facts.ts
+[tool] Creating facts.test.ts
+[tool] Creating test-summary.mjs
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+Clean up that silly ternary, then wire the rest.
+[tool] Editing test-summary.mjs
+[tool] Editing package.json
+[tool] Creating vite.config.ts
+[tool] Creating env.d.ts
+[tool] Running: cat apps/web/src/env.d.ts | head -3; git diff HEAD --stat -- apps/web/src/env.d.ts; cat apps/web/tsconfig.json
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing landing.ts
+[tool] Editing landing.ts
+[tool] Editing landing.ts
+[tool] Editing landing.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing landing.css
+[tool] Editing landing.css
+[tool] Editing landing.css
+[tool] Editing landing.css
+[tool] Editing landing.css
+[tool] Editing landing.css
+[tool] Searching for 'site-nav|\.kiro\b|\.site-foot|\.story|\.facts' in src
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing particles.ts
+[tool] Editing particles.ts
+[tool] Editing hero.ts
+[tool] Editing hero.ts
+[tool] Editing particles.test.ts
+[tool] Editing particles.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: npm run test:summary 2>&1 | tail -15; cat docs/test-summary.json; npm test 2>&1 | tail -8; npm run typecheck 2>&1 | tail -15; npm run build 2>&1 | tail -8
+[tool] status: Completed
+[tool] Running: npx vitest run 2>&1 | grep -B3 -A25 "FAIL" | head -50; sed -n 362,368p apps/web/src/lib/landing.ts
+[tool] status: Completed
+[tool] Editing particles.test.ts
+[tool] Editing landing.ts
+[tool] Running: npm run test:summary 2>&1 | tail -3; cat docs/test-summary.json; npm test 2>&1 | tail -6; npm run typecheck 2>&1 | tail -8; npm run build 2>&1 | tail -6; git status --short
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+All five changes are in. `npm test` (334 tests, 25 files), `npm run typecheck` and `npm run build` pass. I haven't looked at it in a browser, so the ghost's look, the nav blur and the story pacing still need your eye.
+
+1. **Nav:** Past 40px of scroll it gets a near-black translucent background, a 14px backdrop blur and a hairline bottom border, with a 0.3s transition. At the top of the hero it stays transparent.
+2. **Ghost:**
+   - **Shape:** It now has a rounded head, a hem with four round scallops, two larger dark oval eyes and a small dark mouth. The eyes and mouth have no particles.
+   - **Density and brightness:** The ghost is drawn about 8% smaller, so the same capped particle count (2500 desktop, 900 mobile) is denser. The colours are slightly brighter.
+   - **Outline:** 30% of the particles go on the rim and around the eyes and mouth. They are brighter and a bit larger than the interior ones.
+   - **Text legibility:** A soft dark radial sits behind the headline.
+3. **Facts:**
+   - **Test summary:** `npm run test:summary` writes `docs/test-summary.json`, currently 334 tests in 25 files. The summary script is `scripts/test-summary.mjs`.
+   - **Hidden costs:** The `31/31` hidden-costs fact is read from `docs/golden-report.md` at build time. The test fact shows "tests passing · 25 files".
+   - **Row and spacing:** The row is tests, hidden costs found, specs, hooks, MCP power. I cut the padding below the section and above the footer.
+   - **Missing files:** If either generated file is missing, that fact is left out.
+4. **Story:** Each line is now about 50vh apart on desktop and 36vh on mobile, with less padding around the section.
+5. **Footer:** The link text is "Devpost (Kiroween)" and still points to https://devpost.com/.
+
+The README says the test summary and golden report files exist but doesn't mention the new `test:summary` command. I didn't touch it.
+
+- **Not committed:** I wrote `docs/test-summary.json` but haven't run `git commit`.
+- **Tests changed:** The old zig-zag hem and eye/mouth geometry broke two `particles.test.ts` assertions. I rewrote those to check the scallops and the round head, and moved one body-point check off the new mouth. I added `facts.test.ts` and a rim-detection test.
+- **Fact counts:** The specs and hooks counts are still hardcoded at 3.

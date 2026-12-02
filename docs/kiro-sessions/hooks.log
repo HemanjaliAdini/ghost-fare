@@ -31,3 +31,75 @@
 2026-12-02T06:53:22Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/styles.css | skipped (not under packages/*/src or test)
 2026-12-02T06:53:44Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/README.md | allowed
 2026-12-02T06:53:44Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/README.md | skipped (not under packages/*/src or test)
+2026-12-02T07:19:28Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/landing-redesign/tasks.md | allowed
+2026-12-02T07:19:28Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/landing-redesign/design.md | allowed
+2026-12-02T07:19:29Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/landing-redesign/tasks.md | skipped (not under packages/*/src or test)
+2026-12-02T07:19:29Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/.kiro/specs/landing-redesign/design.md | skipped (not under packages/*/src or test)
+2026-12-02T07:19:50Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/story.ts | allowed
+2026-12-02T07:19:50Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/particles.ts | allowed
+2026-12-02T07:19:50Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/story.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:19:50Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/particles.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:20:14Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/story.test.ts | allowed
+2026-12-02T07:20:14Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/particles.test.ts | allowed
+2026-12-02T07:20:15Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/story.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:20:15Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/particles.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:20:29Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/hero.ts | allowed
+2026-12-02T07:20:29Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/hero.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:20:55Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/dom.ts | allowed
+2026-12-02T07:20:55Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/dom.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:21:35Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
+2026-12-02T07:21:35Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:21:44Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
+2026-12-02T07:21:44Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:21:48Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
+2026-12-02T07:21:48Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:27:20Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/scripts/test-summary.mjs | allowed
+2026-12-02T07:27:20Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/facts.test.ts | allowed
+2026-12-02T07:27:20Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/facts.ts | allowed
+2026-12-02T07:27:20Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/scripts/test-summary.mjs | skipped (not under packages/*/src or test)
+2026-12-02T07:27:20Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/facts.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:27:20Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/facts.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:27:28Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/scripts/test-summary.mjs | allowed
+2026-12-02T07:27:28Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/package.json | allowed
+2026-12-02T07:27:28Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/env.d.ts | allowed
+2026-12-02T07:27:28Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/vite.config.ts | allowed
+2026-12-02T07:27:28Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/package.json | skipped (not under packages/*/src or test)
+2026-12-02T07:27:28Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/scripts/test-summary.mjs | skipped (not under packages/*/src or test)
+2026-12-02T07:27:28Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/vite.config.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:27:28Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/env.d.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:27:36Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
+2026-12-02T07:27:36Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
+2026-12-02T07:27:36Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
+2026-12-02T07:27:36Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
+2026-12-02T07:27:36Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:27:36Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:27:36Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:27:36Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:27:47Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | allowed
+2026-12-02T07:27:47Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | allowed
+2026-12-02T07:27:47Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | allowed
+2026-12-02T07:27:47Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | allowed
+2026-12-02T07:27:47Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | allowed
+2026-12-02T07:27:47Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | allowed
+2026-12-02T07:27:47Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | skipped (not under packages/*/src or test)
+2026-12-02T07:27:47Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | skipped (not under packages/*/src or test)
+2026-12-02T07:27:47Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | skipped (not under packages/*/src or test)
+2026-12-02T07:27:47Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | skipped (not under packages/*/src or test)
+2026-12-02T07:27:47Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | skipped (not under packages/*/src or test)
+2026-12-02T07:27:47Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/landing.css | skipped (not under packages/*/src or test)
+2026-12-02T07:28:10Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/particles.ts | allowed
+2026-12-02T07:28:10Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/hero.ts | allowed
+2026-12-02T07:28:10Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/particles.test.ts | allowed
+2026-12-02T07:28:10Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/hero.ts | allowed
+2026-12-02T07:28:10Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/particles.ts | allowed
+2026-12-02T07:28:10Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/particles.test.ts | allowed
+2026-12-02T07:28:10Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/particles.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:28:10Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/hero.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:28:10Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/particles.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:28:10Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/hero.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:28:10Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/particles.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:28:10Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/particles.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:28:32Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/particles.test.ts | allowed
+2026-12-02T07:28:32Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | allowed
+2026-12-02T07:28:40Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/test/particles.test.ts | skipped (not under packages/*/src or test)
+2026-12-02T07:28:40Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/apps/web/src/lib/landing.ts | skipped (not under packages/*/src or test)
