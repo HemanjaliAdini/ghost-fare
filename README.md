@@ -12,6 +12,23 @@ Upload a travel quote and ghosts appear on the exact wording that hides a cost. 
 
 ![Ghost Fare: ghosts on a real quote](docs/img/hero.png)
 
+## The costume: every spooky element tells you something
+
+Ghost Fare is entered in the **Costume Contest**. The haunting is not decoration. Each spooky element is a piece of information about the quote:
+
+| Spooky element | What it tells you |
+|---|---|
+| 👻 A **ghost rises off the words** and they glow | A cost the agency didn't price is hiding in that wording |
+| 🟠 An **amber** ghost | A cost with no price at all (train tickets, airfare, GST, the solo price) |
+| 🩵 A **teal** ghost | A condition that can cost you later (surcharges, "or similar" hotels, refund terms) |
+| 🔴 A **red** ghost and the "Claim contradicted" warning | The quote's own promise ("No hidden costs") is contradicted by its fine print |
+| 👥 One ghost, **"3 places in the quote"** | The same hidden cost is repeated in several places, so it is counted once |
+| 🕯️ **Holding a séance** | Two versions of a quote are compared, and the price gap is shown next to what **vanished**, **moved** or **changed** |
+| ✨ A ghost is **banished** | The agency answered, so that cost is now known |
+| ⏳ The **true total stays pending** | At least one cost is still unknown, and an unknown cost is never counted as zero |
+
+The haunting stays calm and readable: the quote page itself is never covered, every ghost also has a plain text label (so nothing depends on colour alone), and the motion switches off under `prefers-reduced-motion`.
+
 ## What it does
 
 1. **Ghost Scan.** Upload an image-only PDF. A vision model copies out the text, and the app draws a labelled ghost on each unpriced cost: shared-room prices, missing train legs, exclusions, "or similar" hotels, night surcharges, refund terms. The model only extracts; every total comes from a deterministic pricing engine, and a cost with no confirmed amount is unknown, never zero.
