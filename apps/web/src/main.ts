@@ -713,7 +713,8 @@ function renderTotal(): void {
     return h('li', { class: `line s-${c.state.kind}` }, h('span', { class: 'lbl' }, c.label), value);
   });
 
-  const headline = sc.extraction.header.headline || 'not stated';
+  // Shown exactly as extracted: the currency symbol comes from the data, never assumed.
+  const headline = sc.extraction.header.headline.trim() || 'not stated';
   const unknownKeys = total.status === 'pending' ? total.unknownKeys : [];
   const x = unknownKeys.length;
 

@@ -53,6 +53,48 @@ describe('mergeSliceResults – basic', () => {
   });
 });
 
+describe('mergeSliceResults – headline currency', () => {
+  const hdr = (headline: string) => ({
+    travellers: '2 Adults', roomType: '1 Double Bed', duration: '6N', inclusions: [], headline,
+  });
+
+  it('a later tile with a yen headline does not replace the INR headline', () => {
+    const a = makeSlice({ header: hdr('₹1,30,329 / person') });
+    const b = makeSlice({ header: hdr('¥150,000') });
+    expect(mergeSliceResults([a, b]).header.headline).toBe('₹1,30,329 / person');
+  });
+
+  it('an earlier yen headline is skipped in favour of a later INR one', () => {
+    const a = makeSlice({ header: hdr('¥150,000') });
+    const b = makeSlice({ header: hdr('Rs. 1,30,329 per person') });
+    expect(mergeSliceResults([a, b]).header.headline).toBe('Rs. 1,30,329 per person');
+  });
+
+  it('a quote with only a yen price has an unknown (empty) headline', () => {
+    const r = mergeSliceResults([makeSlice({ header: hdr('¥150,000') }), makeSlice({ header: hdr('$900') })]);
+    expect(r.header.headline).toBe('');
+  });
+
+  it('mixed-currency or digit-less text is not accepted', () => {
+    expect(mergeSliceResults([makeSlice({ header: hdr('₹1,30,329 (¥150,000)') })]).header.headline).toBe('');
+    expect(mergeSliceResults([makeSlice({ header: hdr('₹ per person') })]).header.headline).toBe('');
+  });
+
+  it('header facts missing on the headline tile are filled from other tiles', () => {
+    const a = makeSlice({ header: { travellers: '', roomType: '', duration: '', inclusions: [], headline: '₹1,30,329 / person' } });
+    const b = makeSlice({ header: hdr('') });
+    const r = mergeSliceResults([a, b]).header;
+    expect(r.headline).toBe('₹1,30,329 / person');
+    expect(r.travellers).toBe('2 Adults');
+  });
+
+  it('foreign amounts in priced lines are kept as written', () => {
+    const line = { label: 'Overtime per hour', amountAsWritten: '¥15,000', sliceIndex: 1 };
+    const r = mergeSliceResults([makeSlice(), makeSlice({ pricedLines: [line] })]);
+    expect(r.pricedLines[0]?.amountAsWritten).toBe('¥15,000');
+  });
+});
+
 describe('mergeSliceResults – priced lines de-duplication', () => {
   it('identical priced lines appear once', () => {
     const line = { label: 'Visa Cost', amountAsWritten: '₹5,000', sliceIndex: 0 };

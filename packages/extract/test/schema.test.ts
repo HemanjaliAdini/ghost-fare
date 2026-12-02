@@ -62,9 +62,14 @@ describe('validateExtraction – sad paths', () => {
     expect(() => validateExtraction(noHeader)).toThrow();
   });
 
-  it('throws when header.travellers is empty string', () => {
-    const invalid = { ...VALID_SLICE, header: { ...VALID_SLICE.header, travellers: '' } };
-    expect(() => validateExtraction(invalid)).toThrow();
+  it('accepts a tile without header facts (empty strings mean "not on this tile")', () => {
+    const tile = { ...VALID_SLICE, header: { ...VALID_SLICE.header, travellers: '', roomType: '', duration: '', headline: '' } };
+    expect(validateExtraction(tile).header.headline).toBe('');
+  });
+
+  it('throws when header.headline is missing', () => {
+    const { headline: _h, ...noHeadline } = VALID_SLICE.header;
+    expect(() => validateExtraction({ ...VALID_SLICE, header: noHeadline })).toThrow();
   });
 
   it('throws when pricedLines is missing', () => {

@@ -21,11 +21,13 @@ const GhostCategoryEnum = z.enum([
 ]);
 
 const HeaderFactsSchema = z.object({
-  travellers: z.string().min(1),
-  roomType: z.string().min(1),
-  duration: z.string().min(1),
+  // Tiles below the header legitimately have none of these: empty = not on this tile.
+  travellers: z.string(),
+  roomType: z.string(),
+  duration: z.string(),
   inclusions: z.array(z.string()),
-  headline: z.string().min(1),
+  /** Empty string = no INR headline on this tile (unknown). */
+  headline: z.string(),
 });
 
 const PricedLineSchema = z.object({

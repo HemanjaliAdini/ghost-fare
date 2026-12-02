@@ -27,7 +27,11 @@ export const EXTRACTION_SCHEMA = {
           items: { type: 'string' },
           description: 'Each item in the inclusions list as written',
         },
-        headline: { type: 'string', description: 'The headline per-person price as written' },
+        headline: {
+          type: 'string',
+          description:
+            'The per-person package price in INR from the header or price card, as written (e.g. "₹1,30,329 / person"). Empty string if this tile has no such INR price. Never a yen, dollar or euro amount, never a surcharge.',
+        },
       },
     },
     pricedLines: {
@@ -115,6 +119,9 @@ export const SYSTEM_PROMPT = `You are a travel-quote auditor. Extract structured
 
 RULES:
 - amountAsWritten: copy the exact text as it appears, including currency symbol and all digits.
+- header.travellers, roomType, duration: only if shown on this tile, otherwise an empty string. Never invent them.
+- header.headline: the per-person PACKAGE price in Indian rupees (₹, Rs or INR) shown in the quote header or price card, e.g. "₹1,30,329 / person" (land cost, inclusive of taxes). Copy it as written. If this image tile does not show that INR price, return an empty string. Never use an amount in yen (¥, JPY), dollars ($, USD), euros (€) or any surcharge, overtime, fee or per-hour rate as the headline.
+- Foreign-currency amounts elsewhere (e.g. "¥15,000 per hour overtime") are kept exactly as written with their currency symbol. Never convert them to rupees and never add them to rupee amounts.
 - day: use the day number from the itinerary header (e.g. "Day 3" → 3).
 - type: classify each itinerary item as hotel, activity, transfer, meal, or other.
 - candidateGhosts: flag every item that matches one of the patterns below.

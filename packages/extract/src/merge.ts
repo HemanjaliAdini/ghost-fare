@@ -123,6 +123,19 @@ function deduplicateGhosts(allGhosts: CandidateGhost[]): CandidateGhost[] {
   return result;
 }
 
+// ── Headline currency guard ───────────────────────────────────────────────────
+
+const INR_MARKER = /₹|\bRs\b\.?|\bINR\b/i;
+const FOREIGN_MARKER = /[¥$€£]|\b(JPY|USD|EUR|GBP|SGD|AED|yen)\b/i;
+
+/**
+ * isInrHeadline – true only when the text has digits, an INR marker (₹, Rs,
+ * INR) and no foreign-currency marker. Nothing is converted or guessed.
+ */
+export function isInrHeadline(text: string): boolean {
+  return /\d/.test(text) && INR_MARKER.test(text) && !FOREIGN_MARKER.test(text);
+}
+
 // ── Main merge function ───────────────────────────────────────────────────────
 
 /**
@@ -130,7 +143,8 @@ function deduplicateGhosts(allGhosts: CandidateGhost[]): CandidateGhost[] {
  * de-duplicated ExtractionResult.
  *
  * Rules:
- * - header: take from the first tile that has a non-empty headline
+ * - header: take from the earliest tile whose headline is an INR amount;
+ *   otherwise the headline is '' (unknown). Foreign-currency headlines are never accepted.
  * - pricedLines: de-dup by label similarity; contradiction ghost on amount mismatch
  * - itinerary: de-dup by day+type+text similarity
  * - terms: concatenate and de-dup strings
@@ -141,9 +155,18 @@ export function mergeSliceResults(results: RawSliceResult[]): ExtractionResult {
     throw new Error('mergeSliceResults: at least one result required');
   }
 
-  // Header: use first result that has a non-empty headline; fallback to first
-  const header = results.find((r) => r.header.headline.trim().length > 0)?.header
-    ?? results[0]!.header;
+  // Header: take it from the earliest tile whose headline is an INR amount.
+  // If no tile has one, keep the first tile's header with an unknown (empty) headline.
+  const headerTile = results.find((r) => isInrHeadline(r.header.headline));
+  const firstOf = (pick: (h: RawSliceResult['header']) => string): string =>
+    (headerTile ? [headerTile, ...results] : results).map((r) => pick(r.header).trim()).find((v) => v !== '') ?? '';
+  const header = {
+    travellers: firstOf((h) => h.travellers),
+    roomType: firstOf((h) => h.roomType),
+    duration: firstOf((h) => h.duration),
+    inclusions: (headerTile ?? results.find((r) => r.header.inclusions.length > 0) ?? results[0]!).header.inclusions,
+    headline: headerTile ? headerTile.header.headline.trim() : '',
+  };
 
   // Collect all priced lines from all slices
   const allPricedLines = results.flatMap((r) => r.pricedLines);

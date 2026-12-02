@@ -22,7 +22,7 @@ export { SYSTEM_PROMPT, EXTRACTION_SCHEMA, AUDIT_SYSTEM_PROMPT, AUDIT_SCHEMA } f
 
 export { validateExtraction, validateExtractionResult, RawSliceResultSchema, ExtractionResultSchema } from './schema.js';
 
-export { mergeSliceResults } from './merge.js';
+export { mergeSliceResults, isInrHeadline } from './merge.js';
 
 export { runAuditPass, mergeAuditGhosts } from './audit.js';
 

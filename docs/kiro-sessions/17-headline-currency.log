@@ -1,0 +1,78 @@
+[tool] Searching for 'headline' in Ghost-Fare
+[tool] Finding packages/extract/**/*.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Reading merge.ts:1, prompt.ts:1, schema.ts:1, merge.test.ts:1
+[tool] status: Completed
+[tool] Reading gemini.ts:1, main.ts:706-795, index.ts:1
+[tool] Searching for 'parseHeadlinePaise' in diff.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Editing merge.ts
+[tool] Editing merge.ts
+[tool] Editing merge.ts
+[tool] Editing schema.ts
+[tool] Editing prompt.ts
+[tool] Editing prompt.ts
+[tool] Editing main.ts
+[tool] Editing index.ts
+[tool] Editing merge.test.ts
+[tool] Running: ls -a; ls packages/mcp/src; grep -n "extract_quote" -A40 packages/mcp/src/tools.ts | head -90
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: npm test 2>&1 | tail -25; npm run typecheck 2>&1 | tail -8; npm run build 2>&1 | tail -8
+[tool] status: Completed
+Now the real PDF through the MCP `extractQuote` path.
+[tool] Running: cat > /tmp/run-extract.ts <<'EOF' import { extractQuote } from '/Users/hemanjaliadini/Ghost-Fare/packages/mcp/src/tools.ts'; const r = await extractQuote({ path: '/Users/hemanjaliadini/Dow...
+[tool] status: Completed
+[tool] Running: cat > scripts/_tmp-extract.mts <<'EOF' import { extractQuote } from '../packages/mcp/src/tools.js'; const r = await extractQuote({ path: '/Users/hemanjaliadini/Downloads/Japan-6N-1.pdf' })...
+[tool] status: Completed
+[tool] Running: cat > scripts/_tmp-dbg.mts <<'EOF' import { SYSTEM_PROMPT, EXTRACTION_SCHEMA, validateExtraction } from '../packages/extract/src/index.js'; import { bytesToSlices } from '../packages/mcp/s...
+[tool] status: Completed
+[tool] Running: python3 - <<'EOF' import re p='packages/extract/src/schema.ts' s=open(p).read() s=s.replace(""" travellers: z.string().min(1), roomType: z.string().min(1), duration: z.string().min(1),""",...
+[tool] status: Completed
+[tool] Running: npm test 2>&1 | grep -E "FAIL|✗|×|Tests |AssertionError" | head -20; npm run typecheck 2>&1 | grep -i error | head
+[tool] status: Completed
+[tool] Running: grep -n "travellers is empty" -B2 -A8 packages/extract/test/schema.test.ts
+[tool] status: Completed
+[tool] Editing schema.test.ts
+[tool] Editing merge.test.ts
+[tool] status: Completed
+[tool] status: Completed
+[tool] Running: npm test 2>&1 | grep -E "FAIL|AssertionError|Tests " | head; npm run typecheck 2>&1 | grep -iE "error" | head; npm run build 2>&1 | tail -2
+[tool] status: Completed
+Now the real run again (the earlier attempt also hit a 429 quota error on one tile).
+[tool] Running: cat > scripts/_tmp-extract.mts <<'EOF' import { extractQuote } from '../packages/mcp/src/tools.js'; const r = await extractQuote({ path: '/Users/hemanjaliadini/Downloads/Japan-6N-1.pdf' })...
+[tool] status: Completed
+The headline for the real quote now comes out as **"₹1,30,329 / person"**. I checked this by running `Japan-6N-1.pdf` through the MCP `extract_quote` path with the key from `.env.local`. The key was not printed and the PDF was not copied. The yen overtime clause stays in the surcharges as written: "…overtime charges, payable of 15,000 yen per hour". It was not converted and not added to anything. `npm test` (246 passed), `npm run typecheck` and `npm run build` all pass.
+
+**Likely cause:** the schema required every tile to have a non-empty headline, traveller count, room type and duration. Tiles below the header don't show these. So the model either filled them in (plausibly with the ¥150,000 it could see) or the tile failed validation and was dropped. Merge then took the first non-empty headline, whatever its currency. On my first verification run, the PDF failed completely: lower tiles were rejected for an empty `travellers`, and one tile also hit a Gemini 429 quota error.
+
+**Changes:**
+- **Prompt** (`packages/extract/src/prompt.ts`): the headline must be the per-person package price in INR from the header or price card. It is an empty string on tiles that don't show it, and never a yen, dollar or euro amount or a surcharge. Foreign amounts elsewhere keep their currency and are never converted or summed. Header facts are empty when not on the tile.
+- **Schema** (`schema.ts`): the headline, traveller count, room type and duration may be empty strings, meaning "not on this tile".
+- **Merge** (`merge.ts`):
+  - A new `isInrHeadline` check requires digits plus ₹, Rs or INR, and rejects any text that also contains ¥, $, €, £, JPY, USD, yen and similar.
+  - The headline comes from the earliest tile that passes this check. If no tile does, the headline is `''` (unknown).
+  - Missing header facts are filled from the other tiles.
+- **Ledger** (`apps/web/src/main.ts`): shows the headline string exactly as extracted, so the currency symbol comes from the data. An empty headline shows "not stated".
+
+**Tests** (`merge.test.ts`, `schema.test.ts`):
+- A later yen "headline" does not replace the INR headline.
+- An earlier yen headline is skipped in favour of a later INR one.
+- Yen- or dollar-only quotes give an unknown headline.
+- Mixed-currency or digit-less text is rejected.
+- `¥15,000` priced lines are kept as written.
+- Header facts are filled from other tiles.
+
+I replaced one old schema test, which expected an empty `travellers` to be rejected. That rule no longer applies.
+
+`docs/kiro-sessions/hooks.log` and `17-headline-currency.log` also show as changed in git. I didn't edit them; they appear to be written by the session hooks.
