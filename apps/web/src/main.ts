@@ -37,7 +37,16 @@ import { findPlacement, placeSources, firstPlacement, unplacedByPage, glyphSide,
 import { loadPrefs, savePrefs, budgetSentence, tripSummary } from './lib/prefs.js';
 import { loadPages, sliceCanvases, postExtract, ocrPages } from './lib/upload.js';
 import { loadErrorMessage, looksLikeTravelQuote, checkSliceSizes, NOT_A_QUOTE_MESSAGE } from './lib/upload-messages.js';
-import { h, fill, add, ghostIcon, wordmark } from './lib/dom.js';
+import { h, fill, add, ghostIcon, wordmark, emptyGhost } from './lib/dom.js';
+import {
+  EFFECT_MS,
+  OnceGuard,
+  riseSchedule,
+  wispSpecs,
+  materialiseTiming,
+  totalPhase,
+  driftDirection,
+} from './lib/haunting.js';
 import { buildLanding } from './lib/landing.js';
 import type { Child } from './lib/dom.js';
 import { parseRoute, routeHash, type Route } from './lib/route.js';
@@ -83,6 +92,14 @@ interface Scan {
   /** Page zoom (1 = 825px wide). `fit` keeps it matched to the stage width. */
   zoom: number;
   fit: boolean;
+  /** Haunting pass: ghosts whose markers have already risen (once per quote load). */
+  risen: OnceGuard;
+  /** Last status seen per ghost, so a change from open to answered plays the banish effect once. */
+  statusSeen: Map<string, string>;
+  /** Last state kind seen per ledger line, so only a line that changed materialises. */
+  rowKinds: Map<ComponentKey, string>;
+  /** The total was pending at the last render. */
+  wasPending: boolean;
 }
 
 let scan: Scan | null = null;
@@ -259,6 +276,10 @@ function startScan(title: string, extraction: Extraction, pages: PageInfo[], wor
     pane: 'quote',
     zoom: 1,
     fit: true,
+    risen: new OnceGuard(),
+    statusSeen: new Map(),
+    rowKinds: new Map(),
+    wasPending: false,
   };
   computePlacements();
   renderScan();
@@ -272,7 +293,7 @@ function ghostLabel(g: UiGhost): string {
 }
 
 /**
- * Summon ghosts one by one (about 120 ms apart), the marketing claim first.
+ * Summon ghosts one by one (60 ms apart, the whole sequence within 1.5 s), the marketing claim first.
  * The header counter ticks up as each one appears. Reduced motion: all at once.
  */
 function summon(): void {
@@ -287,10 +308,8 @@ function summon(): void {
   const reveal = (id: string): void => {
     if (scan !== sc) return;
     sc.summoned.add(id);
-    document.querySelectorAll<HTMLElement>(`[data-ghost="${CSS.escape(id)}"]`).forEach((el) => {
-      el.classList.remove('pre');
-      pulse(el, 'rising', 1000);
-    });
+    document.querySelectorAll<HTMLElement>(`[data-ghost="${CSS.escape(id)}"]`).forEach((el) => el.classList.remove('pre'));
+    riseMarkers(sc, id);
     renderBar();
   };
   /** Once every ghost is in: one red card for the marketing claim, one amber card for unpriced costs. */
@@ -311,8 +330,38 @@ function summon(): void {
     summary();
     return;
   }
-  order.forEach((g, i) => window.setTimeout(() => reveal(g.id), 250 + i * 120));
-  window.setTimeout(summary, 250 + order.length * 120 + 100);
+  // Ghosts rise 60 ms apart in reading order. The whole sequence settles within 1.5 s.
+  const { delays, totalMs } = riseSchedule(order.length, false);
+  order.forEach((g, i) => window.setTimeout(() => reveal(g.id), delays[i]!));
+  window.setTimeout(summary, totalMs + 100);
+}
+
+/** A ghost's markers rise off their words, once per quote load. No-op until the markers exist. */
+function riseMarkers(sc: Scan, id: string): void {
+  const marks = document.querySelectorAll<HTMLElement>(`.mark[data-ghost="${CSS.escape(id)}"]`);
+  if (marks.length === 0 || !sc.risen.claim(id)) return;
+  marks.forEach((el) => {
+    el.classList.remove('pre');
+    pulse(el, 'rising', EFFECT_MS.rise + 100);
+  });
+}
+
+/**
+ * Uploads place their ghosts after OCR, long after the summon. Markers for ghosts that were
+ * summoned but have not risen yet are created hidden, then rise on the same stagger.
+ */
+function riseLate(sc: Scan, ids: string[]): void {
+  if (ids.length === 0) return;
+  if (reducedMotion()) {
+    ids.forEach((id) => riseMarkers(sc, id));
+    return;
+  }
+  const { delays } = riseSchedule(ids.length, false);
+  ids.forEach((id, i) =>
+    window.setTimeout(() => {
+      if (scan === sc) riseMarkers(sc, id);
+    }, delays[i]),
+  );
 }
 
 function computePlacements(): void {
@@ -664,6 +713,7 @@ function renderPages(): void {
   const host = document.getElementById('pages') as HTMLElement;
   host.replaceChildren();
   const unplaced = unplacedByPage(sc.session.ghosts, sc.placements, sc.pages.length);
+  const lateIds = new Set<string>();
   sc.pages.forEach((p, i) => {
     const wrap = h('div', { class: 'page', style: `aspect-ratio:${p.width}/${p.height}` });
     wrap.append(
@@ -685,7 +735,10 @@ function renderPages(): void {
       if (here.length > 0) {
         const label = ghostLabel(g);
         const claim = isClaimGhost(g);
-        const pre = sc.summoned.has(g.id) ? '' : ' pre';
+        // Summoned but not yet risen (an upload whose words arrived late): hidden until it rises.
+        const late = sc.summoned.has(g.id) && !sc.risen.has(g.id);
+        if (late) lateIds.add(g.id);
+        const pre = !sc.summoned.has(g.id) || (late && !reducedMotion()) ? ' pre' : '';
         for (const { pl, si } of here) {
           const src = g.sources[si]!;
           const chipLabel = g.sources.length > 1 ? `${label} · ${si + 1} of ${g.sources.length}` : label;
@@ -745,6 +798,7 @@ function renderPages(): void {
       wrap,
     );
   });
+  riseLate(sc, [...lateIds]);
   refreshGhostStates();
 }
 
@@ -757,6 +811,12 @@ function refreshGhostStates(): void {
   if (!scan) return;
   const sc = scan;
   const byId = new Map(sc.session.ghosts.map((g) => [g.id, g]));
+  // A ghost that has just gone from open to answered plays the banish effect once.
+  const banished: string[] = [];
+  sc.session.ghosts.forEach((g) => {
+    if (sc.statusSeen.get(g.id) === 'open' && g.status !== 'open') banished.push(g.id);
+    sc.statusSeen.set(g.id, g.status);
+  });
   document.querySelectorAll<HTMLElement>('[data-ghost]').forEach((el) => {
     const g = byId.get(el.dataset.ghost ?? '');
     if (!g) return;
@@ -775,6 +835,32 @@ function refreshGhostStates(): void {
       el.setAttribute('aria-label', markerAria(g, ghostLabel(g), g.sources[si]?.text ?? g.sourceText, si));
     }
   });
+  banished.forEach((id) => banishFx(id));
+}
+
+/**
+ * The banish effect: the halo fades, a few wisps drift up off the ghost's glyph and the queue
+ * card shows its "Banished" mark. The hollow glyph and the dimmed card are plain CSS state.
+ * Nothing runs under reduced motion: the final state is already showing.
+ */
+function banishFx(id: string): void {
+  if (reducedMotion()) return;
+  const q = CSS.escape(id);
+  const marks = [...document.querySelectorAll<HTMLElement>(`.mark.first[data-ghost="${q}"]`)];
+  marks.forEach((el) => {
+    pulse(el, 'banishing', EFFECT_MS.wisps + 100);
+    const glyph = el.querySelector<HTMLElement>('.glyph');
+    if (!glyph) return;
+    const seed = scan?.session.ghosts.findIndex((g) => g.id === id) ?? 0;
+    const wisps = h(
+      'span',
+      { class: 'wisps', 'aria-hidden': 'true' },
+      ...wispSpecs(seed, false).map((w) => h('span', { class: 'wisp', style: `--dx:${w.dx}px;--wd:${w.delay}ms;--ws:${w.size}px` })),
+    );
+    glyph.append(wisps);
+    window.setTimeout(() => wisps.remove(), EFFECT_MS.wisps + 200);
+  });
+  document.querySelectorAll<HTMLElement>(`.ix[data-ghost="${q}"]`).forEach((el) => pulse(el, 'just-banished', 700));
 }
 
 /** Scroll the ghost's marker to the middle of the stage and give it a brief ping. */
@@ -782,7 +868,7 @@ function focusMarker(id: string): void {
   const el = document.querySelector<HTMLElement>(`.mark.first[data-ghost="${CSS.escape(id)}"], .pin[data-ghost="${CSS.escape(id)}"]`);
   if (!el) return;
   el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center', inline: 'nearest' });
-  pulse(el, 'ping', 1600);
+  pulse(el, 'ping', EFFECT_MS.ping + 200);
 }
 
 // ── Selection and ghost tab ───────────────────────────────────────────────────
@@ -793,6 +879,7 @@ function select(id: string, from: HTMLElement | null): void {
   if (!scan) return;
   scan.selected = id;
   opener = from;
+  document.querySelectorAll<HTMLElement>(`.mark[data-ghost="${CSS.escape(id)}"]`).forEach((el) => pulse(el, 'shiver', EFFECT_MS.shiver + 20));
   renderGhostPanel(true);
   setTab('ghost');
   setPane('panel');
@@ -815,7 +902,7 @@ function renderGhostPanel(focus: boolean): void {
   const panel = document.getElementById('ghost-panel') as HTMLElement;
   const g = scan.session.ghosts.find((x) => x.id === scan?.selected);
   if (!g) {
-    fill(panel, h('div', { class: 'card static empty-state' }, h('h2', { id: 'ghost-h', tabindex: '-1' }, 'No ghost selected'), h('p', {}, 'Pick a ghost in the list, or click one on the quote, to see what it says, why it matters and the question to ask.')));
+    fill(panel, h('div', { class: 'card static empty-state' }, emptyGhost(), h('h2', { id: 'ghost-h', tabindex: '-1' }, 'No ghost selected'), h('p', {}, 'Pick a ghost in the list, or click one on the quote, to see what it says, why it matters and the question to ask.')));
     return;
   }
   const pl = scan.placements.get(g.id) ?? null;
@@ -1151,16 +1238,25 @@ function renderTotal(): void {
   const sc = scan;
   const panel = document.getElementById('total-panel') as HTMLElement;
   const total = computeTotal(sc.session);
-  const counts: Array<[HTMLElement, number]> = [];
+  const counts: Array<[HTMLElement, number, number]> = [];
+  const motion = materialiseTiming(reducedMotion());
 
   // One table row per component. Unknown stays unknown; it is never shown as zero.
   const rows = sc.session.components.map((c) => {
     let value: HTMLElement;
     let state: HTMLElement;
+    // A line whose state just changed materialises, then its amount counts up.
+    const prevKind = sc.rowKinds.get(c.key);
+    const changed = prevKind !== undefined && prevKind !== c.state.kind && motion.fadeMs > 0;
+    sc.rowKinds.set(c.key, c.state.kind);
     if (c.state.kind === 'amount') {
       const paise = c.state.paise;
       const amt = h('span', { class: 'amt', 'aria-hidden': 'true' }, formatINR(paise));
-      if (!sc.counted.has(c.key)) counts.push([amt, paise]);
+      if (!sc.counted.has(c.key)) {
+        const delay = changed ? motion.countDelayMs : 0;
+        if (delay > 0) amt.textContent = formatINR(0);
+        counts.push([amt, paise, delay]);
+      }
       sc.counted.add(c.key);
       value = h('span', { class: 'val' }, amt, h('span', { class: 'sr-only' }, formatINR(paise)));
       state = h('span', { class: 'st p-green' }, 'Confirmed');
@@ -1180,7 +1276,7 @@ function renderTotal(): void {
         : h('span', { title: c.label }, short, full);
     return h(
       'tr',
-      { class: `s-${c.state.kind}` },
+      { class: `s-${c.state.kind}${changed ? ' materialise' : ''}` },
       h('td', { class: 'comp' }, name),
       h('td', { class: 'cell-state' }, state),
       h('td', { class: 'cell-amt' }, value),
@@ -1192,6 +1288,9 @@ function renderTotal(): void {
   const unknownKeys = total.status === 'pending' ? total.unknownKeys : [];
   const x = unknownKeys.length;
 
+  // The figure solidifies once, when the last unknown has just been answered.
+  const solidify = totalPhase(sc.wasPending, total.status !== 'complete') === 'solidify' && !reducedMotion();
+  sc.wasPending = total.status !== 'complete';
   if (total.status === 'complete' && !sc.revealed) {
     sc.revealed = true;
     announce(`Every ghost is answered. Your true solo total is ${formatINR(total.totalPaise)}.`);
@@ -1203,8 +1302,8 @@ function renderTotal(): void {
   const budget = budgetSentence(budgetCheck(total, prefs.budgetPaise));
   const foot =
     total.status === 'complete'
-      ? h('td', { class: 'val ready' }, formatINR(total.totalPaise))
-      : h('td', { class: 'val pend' }, `Pending · ${x} unknown`);
+      ? h('td', { class: `val ready${solidify ? ' solidify' : ''}` }, formatINR(total.totalPaise))
+      : h('td', { class: 'val pend ghostly' }, `Pending · ${x} unknown`);
 
   const quoted = sc.extraction.pricedLines.map((p) => h('li', {}, `${p.label.replace(/\s*:\s*$/, '')}: ${p.amountAsWritten}`));
   const tcsNote =
@@ -1280,7 +1379,10 @@ function renderTotal(): void {
       ),
     ),
   );
-  for (const [el, paise] of counts) countUp(el, paise);
+  for (const [el, paise, delay] of counts) {
+    if (delay > 0) window.setTimeout(() => countUp(el, paise), delay);
+    else countUp(el, paise);
+  }
 }
 
 // ── Ghost queue (left rail) ───────────────────────────────────────────────────
@@ -1319,10 +1421,11 @@ function renderIndex(): void {
                   select(g.id, e.currentTarget as HTMLElement);
                 },
               },
-              h('span', { class: 'dot', style: answered ? '--c: var(--green)' : '' }),
+              h('span', { class: 'dot', style: answered ? '--c: var(--green)' : '' }, ghostIcon(14)),
               h('span', { class: 'ix-title' }, ghostLabel(g)),
               h('span', { class: `st ${answered ? 'p-green' : g.unclear ? 'p-amber' : ''}` }, answered ? 'Answered' : g.unclear ? 'Unclear' : 'Open'),
               h('span', { class: 'ix-src' }, `“${text}”`),
+              answered ? h('span', { class: 'ix-banished' }, 'Banished') : null,
               g.sources.length > 1 ? h('span', { class: 'ix-more' }, `${g.sources.length} places in the quote`) : null,
               matters.length > 0
                 ? h('span', { class: 'ix-matters', title: matters.map((k) => PREF_LABEL[k]).join(', ') }, 'Matters for you')
@@ -1340,6 +1443,7 @@ function renderIndex(): void {
       ? h(
           'p',
           { class: 'no-ghosts', role: 'status' },
+          emptyGhost(),
           NO_GHOSTS_TEXT + '. ',
           'The ledger shows only the amounts the quote states, and the total stays pending if any part is missing.',
         )
@@ -1413,7 +1517,12 @@ function renderAsk(): void {
       h('h2', { id: 'ask-h', tabindex: '-1' }, 'Ask the agency'),
       msg
         ? messageBox(msg, 'ask-text')
-        : h('p', {}, scan.session.ghosts.length === 0 ? 'Nothing to ask. No ghosts were found in this quote.' : 'Nothing left to ask. No open ghosts affect the price.'),
+        : h(
+            'p',
+            { class: 'empty-ask' },
+            emptyGhost(),
+            scan.session.ghosts.length === 0 ? 'Nothing to ask. No ghosts were found in this quote.' : 'Nothing left to ask. No open ghosts affect the price.',
+          ),
     ),
   );
 }
@@ -1440,11 +1549,16 @@ function entryView(e: TimelineEntry, side: 'a' | 'b'): HTMLElement {
     e.mark === 'changed' && side === 'b' && e.otherText
       ? [h('span', { class: 'was' }, e.otherText), h('span', { class: 'arrow', 'aria-label': 'changed to' }, ' → '), h('span', {}, e.text)]
       : [h('span', {}, e.text)];
+  const drift = e.mark === 'moved' ? driftDirection(e.fromDay, e.toDay) : 'none';
+  const vanished = e.mark === 'vanished';
   return h(
     'li',
-    { class: `item m-${e.mark}` },
+    // A vanished line is faded like a spirit. Hover or keyboard focus brings it back to full clarity.
+    { class: `item m-${e.mark}`, ...(vanished ? { tabindex: '0' } : {}) },
     e.mark === 'same' ? h('span', { class: 'sr-only' }, 'Unchanged: ') : h('span', { class: `tag t-${e.mark}` }, MARK_LABEL[e.mark]),
+    vanished ? h('span', { class: 'spirit', 'aria-hidden': 'true' }, ghostIcon(14)) : null,
     h('span', { class: 'txt' }, ...body),
+    drift !== 'none' ? h('span', { class: `drift ${drift}`, 'aria-hidden': 'true' }) : null,
     route,
   );
 }
@@ -1568,7 +1682,7 @@ function renderSeance(): void {
       h(
         'div',
         { class: 'seance' },
-        h('h1', { id: 'seance-h', tabindex: '-1' }, s.summary.headline),
+        h('h1', { id: 'seance-h', class: 'flicker-in', tabindex: '-1' }, s.summary.headline),
         h('p', { class: 'lede', role: s.warnings.length > 0 ? 'status' : null }, note),
         h('ul', { class: 'stats', style: 'list-style:none;margin:0;padding:0', 'aria-label': 'Summary' }, ...stats),
         h(

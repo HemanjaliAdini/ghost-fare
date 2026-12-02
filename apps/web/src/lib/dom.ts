@@ -53,6 +53,15 @@ export function ghostIcon(size = 14): SVGElement {
   return svg;
 }
 
+/** A larger ghost that floats gently above an empty-state message. Decorative: aria-hidden. */
+export function emptyGhost(): HTMLSpanElement {
+  const el = document.createElement('span');
+  el.className = 'float-ghost';
+  el.setAttribute('aria-hidden', 'true');
+  el.append(ghostIcon(28));
+  return el;
+}
+
 /** "GHOST FARE" wordmark with a tiny ghost mark. Shared by the landing nav and the app bar. */
 export function wordmark(onclick?: (e: Event) => void): HTMLAnchorElement {
   const a = document.createElement('a');
