@@ -31,3 +31,6 @@ npm-debug.log*
 
 # NOTE: .kiro/ is intentionally NOT ignored – it holds steering, specs and
 # agent configuration that must be version-controlled.
+
+# api/ typecheck output (kept outside api/ so Vercel does not treat it as functions)
+.tsbuild/

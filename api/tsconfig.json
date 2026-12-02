@@ -2,7 +2,7 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "rootDir": ".",
-    "outDir": "./dist",
+    "outDir": "../.tsbuild/api",
     "types": ["node"]
   },
   "include": ["*.ts"],

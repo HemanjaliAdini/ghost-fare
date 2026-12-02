@@ -1,3 +1,5 @@
 2026-12-02T05:33:44Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/scratch/key-test.txt | blocked write: API-key pattern found
 2026-12-02T05:34:03Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/money.ts | allowed
 2026-12-02T05:34:06Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/packages/engine/src/money.ts | tests passed 231/231
+2026-12-02T06:02:48Z | block-api-keys | /Users/hemanjaliadini/Ghost-Fare/api/tsconfig.json | allowed
+2026-12-02T06:02:53Z | test-on-save | /Users/hemanjaliadini/Ghost-Fare/api/tsconfig.json | skipped (not under packages/*/src or test)

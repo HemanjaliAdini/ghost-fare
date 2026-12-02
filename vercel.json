@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": "apps/web/dist",
+  "functions": {
+    "api/extract.ts": {
+      "maxDuration": 60,
+      "includeFiles": "{packages/engine/dist/**,packages/extract/dist/**}"
+    }
+  }
+}

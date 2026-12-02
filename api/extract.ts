@@ -6,8 +6,12 @@
  *
  * Security:
  * - GEMINI_API_KEY read from process.env ONLY; never logged or returned
- * - Request body guard: ≤4.5 MB
+ * - Request body guard: ≤4 MB (Content-Length and actual payload size)
  * - Per-IP rate limit: 10 requests / minute (sliding window, in-process memory)
+ * - Global daily cap: EXTRACT_DAILY_CAP requests per UTC day (default 200),
+ *   in-process memory, so it is per warm instance and best-effort
+ * - Missing key, cap reached or any failure: { fallback: true }
+ * - Never logs the key or request bodies
  *
  * Gemini call, retry and merge: @ghost-fare/extract (extractFromSlices)
  *
@@ -25,7 +29,10 @@ interface ExtractBody {
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const MAX_SLICES = 12;
-const MAX_BODY_BYTES = 4.5 * 1024 * 1024; // 4.5 MB
+const MAX_BODY_BYTES = 4 * 1024 * 1024; // 4 MB
+const DEFAULT_DAILY_CAP = 200;
+const CAP_MESSAGE =
+  'The live demo has reached its daily limit. Showing the sample quote instead; try again tomorrow.';
 const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
 const RATE_LIMIT_MAX = 10;
 
@@ -47,6 +54,28 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
+// ── Global daily cap ─────────────────────────────────────────────────────────
+
+let capDay = '';
+let capCount = 0;
+
+function dailyCap(): number {
+  const n = Number.parseInt(process.env['EXTRACT_DAILY_CAP'] ?? '', 10);
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_CAP;
+}
+
+/** Counts one request against today's (UTC) budget. Returns false when exhausted. */
+function takeDailyBudget(): boolean {
+  const day = new Date().toISOString().slice(0, 10);
+  if (day !== capDay) {
+    capDay = day;
+    capCount = 0;
+  }
+  if (capCount >= dailyCap()) return false;
+  capCount += 1;
+  return true;
+}
+
 // ── Lazy import of extract package ───────────────────────────────────────────
 
 async function getExtractModules() {
@@ -64,16 +93,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Size guard: check content-length header first
   const contentLength = parseInt(req.headers['content-length'] ?? '0', 10);
   if (contentLength > MAX_BODY_BYTES) {
-    res.status(413).json({ error: 'Request body too large (max 4.5 MB)' });
+    res.status(413).json({ error: 'Request body too large (max 4 MB)' });
     return;
   }
 
   // Rate limiting
+  const forwarded = req.headers['x-forwarded-for'];
   const ip =
-    (Array.isArray(req.headers['x-forwarded-for'])
-      ? req.headers['x-forwarded-for'][0]
-      : req.headers['x-forwarded-for']) ??
-    req.socket?.remoteAddress ??
+    (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
+    req.socket?.remoteAddress ||
     'unknown';
 
   if (!checkRateLimit(ip)) {
@@ -93,11 +121,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
+  // Content-Length can be absent or wrong, so also measure the payload itself
+  if (body.slices.some((x) => typeof x !== 'string')) {
+    res.status(400).json({ error: 'slices must be strings' });
+    return;
+  }
+  const payloadBytes = body.slices.reduce((n, x) => n + x.length, 0);
+  if (payloadBytes > MAX_BODY_BYTES) {
+    res.status(413).json({ error: 'Request body too large (max 4 MB)' });
+    return;
+  }
+
   // Read API key from environment only – never log it
   const apiKey = process.env['GEMINI_API_KEY'];
   if (!apiKey) {
     // No key: return fallback signal (demo mode will use cached fixtures)
     res.status(200).json({ fallback: true });
+    return;
+  }
+
+  // Global daily cap: only requests that would call Gemini use budget
+  if (!takeDailyBudget()) {
+    res.status(200).json({ fallback: true, message: CAP_MESSAGE });
     return;
   }
 

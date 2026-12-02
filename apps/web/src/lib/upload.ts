@@ -127,8 +127,12 @@ export async function postExtract(slices: string[], pageOfSlice: number[]): Prom
     if (res.status === 429) return { ok: false, reason: 'The reader is busy right now (rate limit).' };
     if (!res.ok) return { ok: false, reason: 'The reader is not available right now.' };
     const json: unknown = await res.json();
-    if ((json as { fallback?: boolean } | null)?.fallback) {
-      return { ok: false, reason: 'The reader could not read this file right now.' };
+    const fb = json as { fallback?: boolean; message?: unknown } | null;
+    if (fb?.fallback) {
+      return {
+        ok: false,
+        reason: typeof fb.message === 'string' ? fb.message : 'The reader could not read this file right now.',
+      };
     }
     if (!looksLikeExtraction(json)) return { ok: false, reason: 'The reader sent back something unexpected.' };
     // Ghosts carry the tile index; the UI works in pages.

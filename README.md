@@ -28,3 +28,10 @@ Dependencies added for the MCP server:
 
 The session and Séance logic (`model.ts`, `seance.ts`) now lives in `packages/engine` so the web app and the MCP server share it. The Gemini call moved from `api/extract.ts` to `packages/extract/src/gemini.ts`; the key is sent in a header, not the URL.
 
+
+## Deploy
+One Vercel project serves the web app (`apps/web/dist`, built by the root `npm run build`) and the function `api/extract.ts` at `/api/extract` (Node 20+, `maxDuration` 60 s). Import the repo with the root as the project directory; `vercel.json` sets the rest.
+
+Environment variables (Production):
+- `GEMINI_API_KEY`: the Gemini key. If it is missing, `/api/extract` returns `fallback: true` and the UI uses the sample.
+- `EXTRACT_DAILY_CAP`: most live extractions per UTC day (default `200`). Beyond it the API returns `fallback: true` with a friendly message. Also in place: 10 requests per minute per IP and a 4 MB body limit. The counters live in function memory, so they are per warm instance and approximate. Set a budget alert on the Gemini key as the hard limit.
